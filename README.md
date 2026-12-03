@@ -1,5 +1,7 @@
 # Toyota Card for Home Assistant
 
+[![Validate](https://github.com/spikey1965/ha-toyota-card/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/spikey1965/ha-toyota-card/actions/workflows/validate.yml) [![Release](https://img.shields.io/github/v/release/spikey1965/ha-toyota-card)](https://github.com/spikey1965/ha-toyota-card/releases/latest) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/bobgreggr)
+
 A dashboard card for Toyotas in the **MyToyota** or **Toyota** app, using either the European [Toyota integration (`pytoyoda/ha_toyota`)](https://github.com/pytoyoda/ha_toyota) or the North American [Toyota (North America) integration (`widewing/ha-toyota-na`)](https://github.com/widewing/ha-toyota-na). One card that answers "is the car locked, and how much fuel is in it?".
 
 **📖 [Step-by-step guide and live demo](https://mymediabuild.uk/toyota-home-assistant-card/)** · **☕ [Buy me a coffee](https://buymeacoffee.com/bobgreggr)**

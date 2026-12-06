@@ -2,9 +2,9 @@
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5?logo=homeassistantcommunitystore&logoColor=white)](https://hacs.xyz/docs/faq/custom_repositories/) [![Validate](https://github.com/spikey1965/ha-toyota-card/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/spikey1965/ha-toyota-card/actions/workflows/validate.yml) [![Release](https://img.shields.io/github/v/release/spikey1965/ha-toyota-card)](https://github.com/spikey1965/ha-toyota-card/releases/latest) [![Downloads](https://img.shields.io/github/downloads/spikey1965/ha-toyota-card/total)](https://github.com/spikey1965/ha-toyota-card/releases) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/bobgreggr)
 
-A dashboard card for Toyotas in the **MyToyota** or **Toyota** app, using either the European [Toyota integration (`pytoyoda/ha_toyota`)](https://github.com/pytoyoda/ha_toyota) or the North American [Toyota (North America) integration (`widewing/ha-toyota-na`)](https://github.com/widewing/ha-toyota-na). One card that answers "is the car locked, and how much fuel is in it?".
+A dashboard card for Toyotas in the MyToyota or Toyota app, using either the European [Toyota integration (`pytoyoda/ha_toyota`)](https://github.com/pytoyoda/ha_toyota) or the North American [Toyota (North America) integration (`widewing/ha-toyota-na`)](https://github.com/widewing/ha-toyota-na). It's one card that answers "is the car locked, and how much fuel is in it?".
 
-**📖 [Step-by-step guide and live demo](https://mymediabuild.uk/toyota-home-assistant-card/)** · **☕ [Buy me a coffee](https://buymeacoffee.com/bobgreggr)**
+[Step-by-step guide and live demo](https://mymediabuild.uk/toyota-home-assistant-card/) · [Buy me a coffee](https://buymeacoffee.com/bobgreggr)
 
 ![Toyota card demo](images/demo.gif)
 
@@ -83,7 +83,7 @@ The card fills the space it's given. It looks best in a **Panel** view or a larg
 
 ### Units
 
-The `units` option applies to vehicle and electric range, odometer, distance from home, distance since last service (or until next service), and speed. Sensors that report their own unit (`mi` or `km`) are converted automatically. Set `units: metric` to keep metric units, or `units: imperial` to show **miles**, **mph** and **UK mpg**. The default remains `imperial` so existing cards keep their current display.
+The `units` option applies to vehicle and electric range, odometer, distance from home, distance since last service (or until next service), and speed. Sensors that report their own unit (`mi` or `km`) are converted automatically. Set `units: metric` to keep metric units, or `units: imperial` to show miles, mph and UK mpg. The default remains `imperial` so existing cards keep their current display.
 
 ### 2026 and newer models (Toyota's 24MM platform, e.g. the 2026 RAV4)
 
@@ -103,15 +103,15 @@ The old `custom:yaris-card` name still works, so existing dashboards won't break
 
 I build and look after this card in my spare time.
 
-- **Found a bug?** [Open an issue](../../issues/new/choose) and fill in the form. A screenshot and the entity list help a lot.
-- **Want another car brand or a new feature?** Use the feature request form. Pull requests are very welcome. I build this in my spare time and can only test on my own car, so I can't promise every request.
-- **Like the card?** A ⭐ on GitHub helps other people find it, and you can [buy me a coffee](https://buymeacoffee.com/bobgreggr) ☕. More free Home Assistant cards and guides at [mymediabuild.uk](https://mymediabuild.uk).
+- If you find a bug, [open an issue](../../issues/new/choose) and fill in the form. A screenshot and the entity list help a lot.
+- For another car brand or a new feature, use the feature request form. Pull requests are very welcome. I can only test on my own car, so I can't promise every request.
+- If you like the card, a star on GitHub helps other people find it, and you can [buy me a coffee](https://buymeacoffee.com/bobgreggr). There are more free Home Assistant cards and guides at [mymediabuild.uk](https://mymediabuild.uk).
 
 ## Thanks
 
-Big thanks to **CM000n** and **deejay1** for maintaining the Toyota integration and pytoyoda, and to **Simon Hansen (DurgNomis-drol)** for starting it. There's no official Toyota API, so they keep it working as Toyota changes things.
+Big thanks to CM000n and deejay1 for maintaining the Toyota integration and pytoyoda, and to Simon Hansen (DurgNomis-drol) for starting it. There's no official Toyota API, so they keep it working as Toyota changes things.
 
-More free Home Assistant cards and guides at [mymediabuild.uk](https://mymediabuild.uk). If you find this useful, you can [buy me a coffee](https://buymeacoffee.com/bobgreggr) ☕ (no pressure).
+There are more free Home Assistant cards and guides at [mymediabuild.uk](https://mymediabuild.uk). If you find this useful, you can [buy me a coffee](https://buymeacoffee.com/bobgreggr) (no pressure).
 
 ## Licence
 

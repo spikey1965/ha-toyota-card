@@ -115,4 +115,4 @@ There are more free Home Assistant cards and guides at [mymediabuild.uk](https:/
 
 ## Licence
 
-MIT. Not affiliated with or endorsed by Toyota.
+GPL-3.0-or-later, see [LICENSE](LICENSE). Copyright (C) 2026 My Media Build. Up to and including v1.2.3 it was released under the MIT licence. Code contributed while it was MIT, including other people's pull requests, stays under that licence; its notice is in [NOTICE.md](NOTICE.md). Not affiliated with or endorsed by Toyota.

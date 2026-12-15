@@ -10,8 +10,9 @@
 //         image: <URL or local path to a car photo>   (optional; falls back to integration entity_picture)
 //         drive_side: left | right   (optional; from your Home Assistant country, else right for ha_toyota and left for ha-toyota-na)
 //         language: en | de   (optional; defaults to your Home Assistant language, English if there's no translation yet)
+//         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;
@@ -31,31 +32,31 @@ const LANG = {
     noCar: "No Toyota car found (pytoyoda/ha_toyota or widewing/ha-toyota-na integration).",
     naOnly: "ha-toyota-na is installed, but it hasn't created any odometer or fuel sensors for your car, so there's nothing to show yet. 2026 and newer models (Toyota's new 24MM platform, e.g. the 2026 RAV4) need a newer ha-toyota-na: see the card's README on GitHub.",
     hybridBattery: "hybrid battery", electricRange: "electric range", withAC: "with A/C", charging: "Charging", remaining: "remaining", pctBattery: n => `${n} percent battery`,
-    currentSpeed: "current speed", remoteStart: "remote start", on: "on", off: "off", tiresUpdated: "tires updated", tripA: "trip A", tripB: "trip B",
+    currentSpeed: "current speed", remoteStart: "remote start", on: "on", off: "off", warningsOn: "on", tiresUpdated: "tires updated", tripA: "trip A", tripB: "trip B",
     avgSpeedWeek: "average speed this week", recentTrips: "recent trips", climate: "climate", cabinTemp: "cabin temperature", seatHeating: "seat heating",
     wheelHeater: "steering wheel heater", hazards: "hazard lights", tripHistory: "trip history", noTrips: "No trips yet", available: "available",
     win: "win", open: "open", closed: "closed", shut: "shut", Open: "Open", Closed: "Closed", Shut: "Shut", window: "window",
     driver: "driver", passenger: "passenger", rearLeft: "rear left", rearRight: "rear right", locked: "locked", unlocked: "unlocked",
-    average: u => `average ${u}`, electricDriving: "electric driving", hybridScore: "hybrid score", lastTripScore: "last trip score",
+    average: u => `average ${u}`, electricDriving: "electric driving", hybridScore: "hybrid score", drivingScore: "driving score", lastTripScore: "last trip score",
     nextService: "next service", inDist: d => `in ${d}`, lastService: "last service", ago: d => `${d} ago`,
     doors: "doors", boot: "boot", trunk: "trunk", bonnet: "bonnet", hood: "hood", windows: "windows", moonroof: "moonroof", warnings: "warnings", none: "none",
     range: "estimated range", odometer: "odometer", information: "information", askUpdate: "Ask the car for an update", openMaps: "Open in Google Maps",
   },
-  de: {   // German: first draft, corrections welcome
-    min: n => `${n} Min.`, hours: n => `${n} Std.`, days: n => `${n} Tage`,
-    driving: "fährt", parked: "geparkt", parkedHome: "geparkt · zu Hause", parkedAt: d => `geparkt · ${d}`,
+  de: {   // German: corrections from Doerch (issue #8), thank you
+    min: n => `vor ${n} Min.`, hours: n => `vor ${n} Std.`, days: n => `vor ${n} Tagen`,
+    driving: "fährt", parked: "geparkt", parkedHome: "geparkt · zu Hause", parkedAt: d => `geparkt · ${d} entfernt`,
     noCar: "Kein Toyota gefunden (Integration pytoyoda/ha_toyota oder widewing/ha-toyota-na).",
     naOnly: "ha-toyota-na ist installiert, hat aber keine Kilometerstand- oder Tanksensoren für dein Auto angelegt, daher gibt es noch nichts anzuzeigen. Modelle ab 2026 (Toyotas neue 24MM-Plattform, z. B. der RAV4 2026) brauchen ein neueres ha-toyota-na: siehe README der Karte auf GitHub.",
-    hybridBattery: "Hybridbatterie", electricRange: "elektrische Reichweite", withAC: "mit Klima", charging: "Laden", remaining: "verbleibend", pctBattery: n => `Batterie ${n} Prozent`,
-    currentSpeed: "aktuelle Geschwindigkeit", remoteStart: "Fernstart", on: "an", off: "aus", tiresUpdated: "Reifendruck aktualisiert", tripA: "Fahrt A", tripB: "Fahrt B",
-    avgSpeedWeek: "Ø Geschwindigkeit diese Woche", recentTrips: "letzte Fahrten", climate: "Klima", cabinTemp: "Innentemperatur", seatHeating: "Sitzheizung",
+    hybridBattery: "Hybridbatterie", electricRange: "Elektrische Reichweite", withAC: "mit Klima", charging: "Laden", remaining: "verbleibend", pctBattery: n => `Batterie ${n} Prozent`,
+    currentSpeed: "Aktuelle Geschwindigkeit", remoteStart: "Fernstart", on: "an", off: "aus", warningsOn: "aktiv", tiresUpdated: "Reifendruck aktualisiert", tripA: "Tageszähler A", tripB: "Tageszähler B",
+    avgSpeedWeek: "Ø Geschwindigkeit diese Woche", recentTrips: "Letzte Fahrten", climate: "Klima", cabinTemp: "Innentemperatur", seatHeating: "Sitzheizung",
     wheelHeater: "Lenkradheizung", hazards: "Warnblinker", tripHistory: "Fahrtenverlauf", noTrips: "Noch keine Fahrten", available: "vorhanden",
     win: "Fenster", open: "offen", closed: "zu", shut: "zu", Open: "Offen", Closed: "Zu", Shut: "Zu", window: "Fenster",
     driver: "Fahrer", passenger: "Beifahrer", rearLeft: "hinten links", rearRight: "hinten rechts", locked: "verriegelt", unlocked: "entriegelt",
-    average: u => `Ø ${u}`, electricDriving: "elektrisch gefahren", hybridScore: "Hybrid-Score", lastTripScore: "Score letzte Fahrt",
-    nextService: "nächster Service", inDist: d => `in ${d}`, lastService: "letzter Service", ago: d => `vor ${d}`,
+    average: u => `Ø ${u}`, electricDriving: "Elektrisch gefahren", hybridScore: "Performance", drivingScore: "Performance", lastTripScore: "Performance letzte Fahrt",
+    nextService: "Nächster Service", inDist: d => `in ${d}`, lastService: "Letzter Service", ago: d => `vor ${d}`,
     doors: "Türen", boot: "Kofferraum", trunk: "Kofferraum", bonnet: "Motorhaube", hood: "Motorhaube", windows: "Fenster", moonroof: "Schiebedach", warnings: "Warnungen", none: "keine",
-    range: "geschätzte Reichweite", odometer: "Kilometerstand", information: "Informationen", askUpdate: "Daten vom Auto abrufen", openMaps: "In Google Maps öffnen",
+    range: "Geschätzte Reichweite", odometer: "Kilometerstand", information: "Informationen", askUpdate: "Daten vom Auto abrufen", openMaps: "In Google Maps öffnen",
   },
 };
 // ha_toyota names entity IDs from the translated name (German HA: sensor.<car>_kilometerzahler), but each entity's
@@ -69,39 +70,47 @@ const dist = (a, b, c, d) => {        // metres between two lat/lon points
 };
 
 const CSS = `
-:host { --fg:#ffffff; --muted:#b8b8b8; --red:#e0533d; --amber:#f4a72c; --green:#5aa54b; display:block; height:100%; }
-ha-card { background:var(--car-card-bg,#000); border:1px solid #ffffff1a; border-radius:16px; box-shadow:none; padding:12px 16px 16px; color:var(--fg);
+:host { display:block; height:100%; }
+/* dark is the original look; light follows the Home Assistant theme's own colours */
+ha-card { --bg:#000; --fg:#ffffff; --muted:#b8b8b8; --soft:#e8e8e8; --red:#e0533d; --amber:#f4a72c; --green:#5aa54b; --edge:#ffffff1a; --line:#ffffff55; --line2:#ffffff22;
+  --boxline:#ffffff99; --chip:#0b1a2e; --glow:#ffffff2e; --glow2:#ffffff0d; --icon:#ffffff40; --dot:#666; --panel:#ffffff08; --batt:#d8e1e8; --shadow:#000a; }
+ha-card.light { --bg:var(--ha-card-background, var(--card-background-color, #fff)); --fg:var(--primary-text-color, #212121); --muted:var(--secondary-text-color, #6f6f6f);
+  --soft:var(--primary-text-color, #212121); --red:#d23b25; --amber:#b86e00; --green:#2e8540; --edge:var(--divider-color, #0000001f); --line:#00000033; --line2:#0000001f;
+  --boxline:#00000059; --chip:var(--secondary-background-color, #eef1f5); --glow:#0000000d; --glow2:#00000005; --icon:#00000040; --dot:#b0b0b0; --panel:#00000006; --batt:#5f6b75; --shadow:#0005; }
+/* theme: light set by hand: plain light colours whatever the Home Assistant theme is */
+ha-card.light.fixed { --bg:#fff; --fg:#212121; --muted:#6f6f6f; --soft:#212121; --edge:#0000001f; --chip:#eef1f5; }
+ha-card { background:var(--car-card-bg, var(--bg)); border:1px solid var(--edge); border-radius:16px; box-shadow:none; padding:12px 16px 16px; color:var(--fg);
   font-family:Roboto,system-ui,-apple-system,sans-serif; container-type:inline-size;
   height:100%; box-sizing:border-box; display:flex; flex-direction:column; overflow-x:hidden; overflow-y:auto; }   /* fills a panel/full-page view; the photo takes the spare height */
 .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); }
-.top .upd { display:flex; align-items:center; gap:8px; cursor:pointer; } .top .upd i { width:6px; height:6px; border-radius:50%; background:#666; }
+.top .upd { display:flex; align-items:center; gap:8px; cursor:pointer; } .top .upd i { width:6px; height:6px; border-radius:50%; background:var(--dot); }
 .top .upd.busy i { background:var(--amber); animation:blink 1s infinite; } @keyframes blink { 50% { opacity:.2; } }
 .top .park { text-transform:uppercase; letter-spacing:.06em; cursor:pointer; } .top .park.drive { color:var(--green); }
 .hero { position:relative; display:flex; justify-content:center; align-items:center; margin:2px 0 6px; flex:1 1 0; min-height:140px; }
 .hero::before { content:""; position:absolute; left:50%; top:58%; width:78%; height:70%; transform:translate(-50%,-50%);
-  background:radial-gradient(ellipse at center, #ffffff2e 0%, #ffffff0d 45%, transparent 70%); }
-.hero img { position:relative; max-width:88%; max-height:100%; width:auto; height:auto; object-fit:contain; filter:drop-shadow(0 10px 14px #000a) brightness(1.1); transform:translateY(6%) scale(1.35); }
-.hero ha-icon { --mdc-icon-size:100px; color:#ffffff40; margin:24px 0; }
+  background:radial-gradient(ellipse at center, var(--glow) 0%, var(--glow2) 45%, transparent 70%); }
+.hero img { position:relative; max-width:88%; max-height:100%; width:auto; height:auto; object-fit:contain; filter:drop-shadow(0 10px 14px var(--shadow)) brightness(1.1); transform:translateY(6%) scale(1.35); }
+.hero ha-icon { --mdc-icon-size:100px; color:var(--icon); margin:24px 0; }
 .mid { display:grid; grid-template-columns:auto auto 1fr; gap:18px; align-items:center; }
 .list { font-size:14px; line-height:1.55; } .list b { font-weight:500; } .list .bad { color:var(--red); } .list .warn { color:var(--amber); }
-.kv span { display:block; font-size:14px; color:#e8e8e8; } .kv b { display:block; font-size:24px; font-weight:400; margin-bottom:8px; }
+.kv span { display:block; font-size:14px; color:var(--soft); } .kv b { display:block; font-size:24px; font-weight:400; margin-bottom:8px; }
 .gauge { justify-self:end; width:min(170px,100%); }
 .gauge svg { width:100%; height:auto; display:block; }
-.ev { display:grid; grid-template-columns:54px minmax(90px,1fr) auto; gap:12px; align-items:center; border:1px solid #ffffff22; border-radius:12px; padding:12px 16px; margin-top:14px; background:#ffffff08; }
-.battery-icon { width:48px; height:26px; border:2px solid #d8e1e8; border-radius:5px; padding:3px; position:relative; box-sizing:border-box; }
-.battery-icon::after { content:""; position:absolute; width:4px; height:10px; right:-6px; top:6px; border-radius:0 2px 2px 0; background:#d8e1e8; }
+.ev { display:grid; grid-template-columns:54px minmax(90px,1fr) auto; gap:12px; align-items:center; border:1px solid var(--line2); border-radius:12px; padding:12px 16px; margin-top:14px; background:var(--panel); }
+.battery-icon { width:48px; height:26px; border:2px solid var(--batt); border-radius:5px; padding:3px; position:relative; box-sizing:border-box; }
+.battery-icon::after { content:""; position:absolute; width:4px; height:10px; right:-6px; top:6px; border-radius:0 2px 2px 0; background:var(--batt); }
 .battery-fill { height:100%; border-radius:2px; background:var(--green); transition:width .3s ease; }
 .battery-fill.low { background:var(--red); } .battery-fill.medium { background:var(--amber); }
-.ev-main span, .ev-range span { display:block; color:#e8e8e8; font-size:13px; }
+.ev-main span, .ev-range span { display:block; color:var(--soft); font-size:13px; }
 .ev-main b { font-size:23px; font-weight:500; } .ev-range { text-align:right; } .ev-range b { font-size:18px; font-weight:400; }
 .ev-status { grid-column:2 / -1; color:var(--muted); font-size:13px; margin-top:-8px; }
-.hr { position:relative; text-align:center; margin:18px 0 14px; } .hr::before { content:""; position:absolute; left:0; right:0; top:50%; border-top:1px solid #ffffff55; }
-.hr span { position:relative; background:#0b1a2e; border-radius:6px; padding:2px 16px; font-size:16px; color:#e8e8e8; }
+.hr { position:relative; text-align:center; margin:18px 0 14px; } .hr::before { content:""; position:absolute; left:0; right:0; top:50%; border-top:1px solid var(--line); }
+.hr span { position:relative; background:var(--chip); border-radius:6px; padding:2px 16px; font-size:16px; color:var(--soft); }
 .info { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px; align-items:center; }
 .cells { display:grid; grid-template-columns:1fr 1fr; gap:14px 12px; }
-.cells span { display:block; font-size:14px; color:#e8e8e8; } .cells b { display:block; font-size:22px; font-weight:400; }
-.box { grid-column:1 / -1; border:1px solid #ffffff99; border-radius:12px; padding:4px 10px 12px; margin:8px 6px 0; text-align:center; min-width:0; }
-.box legend { margin:0 auto; padding:0 8px; font-size:14px; color:#e8e8e8; }
+.cells span { display:block; font-size:14px; color:var(--soft); } .cells b { display:block; font-size:22px; font-weight:400; }
+.box { grid-column:1 / -1; border:1px solid var(--boxline); border-radius:12px; padding:4px 10px 12px; margin:8px 6px 0; text-align:center; min-width:0; }
+.box legend { margin:0 auto; padding:0 8px; font-size:14px; color:var(--soft); }
 .box b { display:block; font-size:20px; font-weight:400; line-height:1.4; }
 .topdown { display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:1fr 1fr; align-items:center; gap:4px; }
 .topdown svg { grid-row:1 / 3; grid-column:2; width:100%; max-width:110px; height:auto; justify-self:center; }
@@ -159,7 +168,7 @@ class YarisCard extends HTMLElement {
     this._p = p; this._na = na; this._sfx = sfx;
     // only redraw when something shown changes (plus once a minute for the "x hours" clock)
     const watch = new Set(Object.values(this._tk || {}));
-    const sig = p ? Object.keys(h.states).filter(e => e.includes(p) || watch.has(e)).map(e => e + h.states[e].last_updated).join() + Math.floor(Date.now() / 60000) + (h.locale?.language || "") : "none";
+    const sig = p ? Object.keys(h.states).filter(e => e.includes(p) || watch.has(e)).map(e => e + h.states[e].last_updated).join() + Math.floor(Date.now() / 60000) + (h.locale?.language || "") + (h.themes?.darkMode ?? "") : "none";
     if (sig === this._sig) return; this._sig = sig;
     this._render();
   }
@@ -172,6 +181,7 @@ class YarisCard extends HTMLElement {
     const country = String(h.config?.country || "").toUpperCase(), side = String(this._config.drive_side || "").toLowerCase();
     const lhd = side === "left" ? true : side === "right" ? false : country ? !RHD.has(country) : na;   // left-hand drive: the driver sits on the left
     const units = this._config.units === "metric" ? "metric" : "imperial";
+    const theme = String(this._config.theme || "auto").toLowerCase(), light = theme === "light" || (theme !== "dark" && h.themes?.darkMode === false);
     const locale = h.locale?.language;
     const distance = (val, dp = 0, srcUnit = "km") => {
       if (val === null) return "–";
@@ -185,7 +195,7 @@ class YarisCard extends HTMLElement {
       // ha-toyota-na is installed but made no odometer / fuel sensors: 2026+ (24MM) cars such as the new RAV4 send their data
       // through an API the current ha-toyota-na release doesn't read yet, so the car only gets a lock and remote start.
       const naOnly = Object.values(h.entities || {}).some(e => e.platform === "toyota_na");
-      r.innerHTML = `<style>${CSS}</style><ha-card>${esc(naOnly ? L.naOnly : L.noCar)}</ha-card>`;
+      r.innerHTML = `<style>${CSS}</style><ha-card class="${light ? "light" : ""}${theme === "light" ? " fixed" : ""}">${esc(naOnly ? L.naOnly : L.noCar)}</ha-card>`;
       return;
     }
     const S = s => ent("sensor", s), B = s => ent("binary_sensor", s)?.state, BE = s => ent("binary_sensor", s);
@@ -220,6 +230,8 @@ class YarisCard extends HTMLElement {
     const consumption = averageConsumption === null ? null : units === "metric" ? averageConsumption : Math.round(L100_MPG / averageConsumption);
     const consumptionUnit = units === "metric" ? "L/100 km" : "UK mpg";
     const evPct = yrKm && num(yr.EV_distance) !== null ? Math.round(100 * yr.EV_distance / yrKm) : null;
+    // petrol-only cars (e.g. an Aygo X) report no electric distance and no battery: leave the electric share out
+    const hybrid = num(yr.EV_distance) > 0 || battery !== null;
     const trip = (S("recent_trips")?.attributes?.trips || [])[0];
     const tripCount = num(S("recent_trips")?.state), avgSpeed = num(S("average_speed_week")?.state);
     const climate = ent("climate", "climate"), climateAttrs = climate?.attributes || {};
@@ -246,8 +258,8 @@ class YarisCard extends HTMLElement {
       return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A78 78 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${c}" stroke-width="30"/>`; };
     const naAngle = Math.PI * (1 - f / 100), nx = 100 + 92 * Math.cos(naAngle), ny = 100 - 92 * Math.sin(naAngle), nx0 = 100 + 58 * Math.cos(naAngle), ny0 = 100 - 58 * Math.sin(naAngle);
     const gauge = `<svg viewBox="0 0 200 112">${arc(0, .3, "var(--red)")}${arc(.3, .62, "var(--amber)")}${arc(.62, 1, "var(--green)")}
-      <line x1="${nx0.toFixed(1)}" y1="${ny0.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-      <text x="100" y="108" text-anchor="middle" fill="#fff" font-size="44" font-weight="500">${fuel === null ? "–" : Math.round(fuel)}%</text></svg>`;
+      <line x1="${nx0.toFixed(1)}" y1="${ny0.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" style="stroke:var(--fg)" stroke-width="5" stroke-linecap="round"/>
+      <text x="100" y="108" text-anchor="middle" style="fill:var(--fg)" font-size="44" font-weight="500">${fuel === null ? "–" : Math.round(fuel)}%</text></svg>`;
     const batt = Math.max(0, Math.min(100, battery ?? 0));
     const battClass = batt <= 20 ? "low" : batt <= 50 ? "medium" : "";
     const batteryCard = battery === null ? "" : `<div class="ev"><div class="battery-icon" role="img" aria-label="${esc(L.pctBattery(Math.round(battery)))}"><div class="battery-fill ${battClass}" style="width:${batt}%"></div></div>
@@ -300,21 +312,21 @@ class YarisCard extends HTMLElement {
 
     const lastRep = S(na ? "last_update_timestamp" : "status_last_reported_by_car")?.state;
     const statsHtml = na ? "" : `
-          <div><span>${L.average(consumptionUnit)}</span><b>${consumption === null ? "–" : formatNumber(consumption, locale, units === "metric" ? 1 : 0)}</b></div><div><span>${L.electricDriving}</span><b>${evPct ?? "–"}%</b></div>
-          <div><span>${L.hybridScore}</span><b>${yr.Hybrid_score ? Math.round(yr.Hybrid_score) : "–"}</b></div><div><span>${L.lastTripScore}</span><b>${esc(trip?.scores?.global ?? "–")}</b></div>`;
+          <div><span>${L.average(consumptionUnit)}</span><b>${consumption === null ? "–" : formatNumber(consumption, locale, units === "metric" ? 1 : 0)}</b></div>${hybrid ? `<div><span>${L.electricDriving}</span><b>${evPct ?? "–"}%</b></div>` : ""}
+          <div><span>${hybrid ? L.hybridScore : L.drivingScore}</span><b>${yr.Hybrid_score ? Math.round(yr.Hybrid_score) : "–"}</b></div><div><span>${L.lastTripScore}</span><b>${esc(trip?.scores?.global ?? "–")}</b></div>`;
     const svcBox = na
       ? (nextSvc !== null ? `<fieldset class="box"><legend>${L.nextService}</legend><b>${L.inDist(`${entDist(nextSvcEnt)} ${distanceUnit}`)}</b></fieldset>` : "")
       : `<fieldset class="box"><legend>${L.lastService}</legend><b>${svc?.state && !["unknown", "unavailable"].includes(svc.state) ? new Date(svc.state).toLocaleDateString(LANG[lang] && lang !== "en" ? lang : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–"}</b>
             <b>${svcGap !== null ? L.ago(`${distance(svcGap, 0, odoUnit)} ${distanceUnit}`) : ""}</b></fieldset>`;
     const cellsHtml = statsHtml || extraInfo || svcBox ? `<div class="cells">${statsHtml}${extraInfo}${svcBox}</div>` : "";
 
-    r.innerHTML = `<style>${CSS}</style><ha-card>
+    r.innerHTML = `<style>${CSS}</style><ha-card class="${light ? "light" : ""}${theme === "light" ? " fixed" : ""}">
       <div class="top"><span class="upd ${this._busy ? "busy" : ""}" title="${esc(L.askUpdate)}"><i></i>${since(lastRep, L)}</span>
         <span class="park ${driving ? "drive" : ""}" title="${esc(L.openMaps)}">${esc(where)}</span></div>
       <div class="hero">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:car-hatchback"></ha-icon>`}</div>
       <div class="mid">
         <div class="list">${st(L.doors, unlocked, [L.locked, L.unlocked], "warn", hasLocks)}${st(na ? L.trunk : L.boot, B("trunk") === "on", [L.closed, L.open], "bad", hasTrunk)}${st(na ? L.hood : L.bonnet, B("hood") === "on", [L.closed, L.open], "bad", hasHood)}
-          ${st(L.windows, winsOpen, [L.closed, L.open], "bad", hasWins)}${st(L.moonroof, moonroofOpen, [L.closed, L.open], "bad", hasMoonroof)}${st(L.warnings, warn, [L.none, L.on], "bad", hasWarn)}</div>
+          ${st(L.windows, winsOpen, [L.closed, L.open], "bad", hasWins)}${st(L.moonroof, moonroofOpen, [L.closed, L.open], "bad", hasMoonroof)}${st(L.warnings, warn, [L.none, L.warningsOn], "bad", hasWarn)}</div>
         <div class="kv">${!na || range !== null ? `<span>${L.range}</span><b>${entDist(rangeEnt)} ${distanceUnit}</b>` : ""}<span>${L.odometer}</span><b>${entDist(odoEnt)} ${distanceUnit}</b></div>
         <div class="gauge">${gauge}</div>
       </div>

@@ -8,18 +8,61 @@
 //         prefix: <your car's entity prefix or model suffix>   (optional - the first Toyota found is used)
 //         units: metric | imperial   (optional; defaults to imperial for backwards compatibility)
 //         image: <URL or local path to a car photo>   (optional; falls back to integration entity_picture)
+//         drive_side: left | right   (optional; from your Home Assistant country, else right for ha_toyota and left for ha-toyota-na)
+//         language: en | de   (optional; defaults to your Home Assistant language, English if there's no translation yet)
 
-const VERSION = "1.2.3";
+const VERSION = "1.3.0";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;
 const formatNumber = (value, locale, dp = 0) => value === null ? "–" : value.toLocaleString(locale, { maximumFractionDigits: dp, minimumFractionDigits: dp });
-const since = iso => {
+const since = (iso, L = LANG.en) => {
   const n = num(iso), t = n !== null && n > 1e9 ? n * (n < 1e11 ? 1000 : 1) : Date.parse(iso);
   if (isNaN(t)) return "–";
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 60 ? `${Math.max(m, 0)} min` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`;
+  return m < 60 ? L.min(Math.max(m, 0)) : m < 2880 ? L.hours(Math.round(m / 60)) : L.days(Math.round(m / 1440));
 };
+// The card's words. To add a language, copy the "en" block, give it the two-letter code Home Assistant uses
+// (hass.locale.language, e.g. "fr") and translate the text. Anything left out falls back to English.
+const LANG = {
+  en: {
+    min: n => `${n} min`, hours: n => `${n} hours`, days: n => `${n} days`,
+    driving: "driving", parked: "parked", parkedHome: "parked · home", parkedAt: d => `parked · ${d}`,
+    noCar: "No Toyota car found (pytoyoda/ha_toyota or widewing/ha-toyota-na integration).",
+    naOnly: "ha-toyota-na is installed, but it hasn't created any odometer or fuel sensors for your car, so there's nothing to show yet. 2026 and newer models (Toyota's new 24MM platform, e.g. the 2026 RAV4) need a newer ha-toyota-na: see the card's README on GitHub.",
+    hybridBattery: "hybrid battery", electricRange: "electric range", withAC: "with A/C", charging: "Charging", remaining: "remaining", pctBattery: n => `${n} percent battery`,
+    currentSpeed: "current speed", remoteStart: "remote start", on: "on", off: "off", tiresUpdated: "tires updated", tripA: "trip A", tripB: "trip B",
+    avgSpeedWeek: "average speed this week", recentTrips: "recent trips", climate: "climate", cabinTemp: "cabin temperature", seatHeating: "seat heating",
+    wheelHeater: "steering wheel heater", hazards: "hazard lights", tripHistory: "trip history", noTrips: "No trips yet", available: "available",
+    win: "win", open: "open", closed: "closed", shut: "shut", Open: "Open", Closed: "Closed", Shut: "Shut", window: "window",
+    driver: "driver", passenger: "passenger", rearLeft: "rear left", rearRight: "rear right", locked: "locked", unlocked: "unlocked",
+    average: u => `average ${u}`, electricDriving: "electric driving", hybridScore: "hybrid score", lastTripScore: "last trip score",
+    nextService: "next service", inDist: d => `in ${d}`, lastService: "last service", ago: d => `${d} ago`,
+    doors: "doors", boot: "boot", trunk: "trunk", bonnet: "bonnet", hood: "hood", windows: "windows", moonroof: "moonroof", warnings: "warnings", none: "none",
+    range: "estimated range", odometer: "odometer", information: "information", askUpdate: "Ask the car for an update", openMaps: "Open in Google Maps",
+  },
+  de: {   // German: first draft, corrections welcome
+    min: n => `${n} Min.`, hours: n => `${n} Std.`, days: n => `${n} Tage`,
+    driving: "fährt", parked: "geparkt", parkedHome: "geparkt · zu Hause", parkedAt: d => `geparkt · ${d}`,
+    noCar: "Kein Toyota gefunden (Integration pytoyoda/ha_toyota oder widewing/ha-toyota-na).",
+    naOnly: "ha-toyota-na ist installiert, hat aber keine Kilometerstand- oder Tanksensoren für dein Auto angelegt, daher gibt es noch nichts anzuzeigen. Modelle ab 2026 (Toyotas neue 24MM-Plattform, z. B. der RAV4 2026) brauchen ein neueres ha-toyota-na: siehe README der Karte auf GitHub.",
+    hybridBattery: "Hybridbatterie", electricRange: "elektrische Reichweite", withAC: "mit Klima", charging: "Laden", remaining: "verbleibend", pctBattery: n => `Batterie ${n} Prozent`,
+    currentSpeed: "aktuelle Geschwindigkeit", remoteStart: "Fernstart", on: "an", off: "aus", tiresUpdated: "Reifendruck aktualisiert", tripA: "Fahrt A", tripB: "Fahrt B",
+    avgSpeedWeek: "Ø Geschwindigkeit diese Woche", recentTrips: "letzte Fahrten", climate: "Klima", cabinTemp: "Innentemperatur", seatHeating: "Sitzheizung",
+    wheelHeater: "Lenkradheizung", hazards: "Warnblinker", tripHistory: "Fahrtenverlauf", noTrips: "Noch keine Fahrten", available: "vorhanden",
+    win: "Fenster", open: "offen", closed: "zu", shut: "zu", Open: "Offen", Closed: "Zu", Shut: "Zu", window: "Fenster",
+    driver: "Fahrer", passenger: "Beifahrer", rearLeft: "hinten links", rearRight: "hinten rechts", locked: "verriegelt", unlocked: "entriegelt",
+    average: u => `Ø ${u}`, electricDriving: "elektrisch gefahren", hybridScore: "Hybrid-Score", lastTripScore: "Score letzte Fahrt",
+    nextService: "nächster Service", inDist: d => `in ${d}`, lastService: "letzter Service", ago: d => `vor ${d}`,
+    doors: "Türen", boot: "Kofferraum", trunk: "Kofferraum", bonnet: "Motorhaube", hood: "Motorhaube", windows: "Fenster", moonroof: "Schiebedach", warnings: "Warnungen", none: "keine",
+    range: "geschätzte Reichweite", odometer: "Kilometerstand", information: "Informationen", askUpdate: "Daten vom Auto abrufen", openMaps: "In Google Maps öffnen",
+  },
+};
+// ha_toyota names entity IDs from the translated name (German HA: sensor.<car>_kilometerzahler), but each entity's
+// translation key stays the same in every language. These are the keys whose name differs from the English ID ending.
+const TK = { trunk: "trunk_door", status_last_reported_by_car: "status_last_reported" };
+// countries that drive on the left (the driver sits on the right)
+const RHD = new Set("GB IE IM JE GG MT CY AU NZ JP ZA IN PK BD LK NP BT MY SG BN TH ID HK MO TL PG FJ KE UG TZ ZM ZW MW MZ BW NA LS SZ MU SC JM TT BB BS GY SR AG DM GD KN LC VC KY BM VG VI TC MS AI FK SH".split(" "));
 const dist = (a, b, c, d) => {        // metres between two lat/lon points
   const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 12742000 * Math.asin(Math.sqrt(x));
@@ -81,11 +124,22 @@ class YarisCard extends HTMLElement {
   getCardSize() { return 9; }
   set hass(h) {
     this._hass = h;
+    // ha_toyota (platform "toyota"): map each entity's translation key to its entity ID, per car (device), so the card
+    // works whatever language Home Assistant named the entities in
+    const cars = {};
+    for (const e of Object.values(h.entities || {})) if (e.platform === "toyota" && e.translation_key && e.device_id) (cars[e.device_id] = cars[e.device_id] || {})[`${e.entity_id.split(".")[0]}.${e.translation_key}`] = e.entity_id;
+    const pick = Object.values(cars).filter(m => m["sensor.odometer"]), want = this._config.prefix;
+    this._tk = (want && pick.find(m => Object.values(m).some(x => x.includes(want)))) || (!want && pick[0]) || null;
     // na = North American sensor names (widewing/ha-toyota-na); sfx = the car name comes first (sensor.<car>_odometer),
     // as in ha-toyota-na builds that use Home Assistant's newer entity naming (e.g. the 24MM / 2026 RAV4 fork).
     let p = this._config.prefix, na = false, sfx = false;
     const isNA = e => h.entities?.[e]?.platform === "toyota_na";
     const naNew = c => h.states[`sensor.${c}_distance_to_empty`] || h.states[`sensor.${c}_ev_battery_level`] || isNA(`sensor.${c}_odometer`);
+    if (!p && this._tk) {   // ha_toyota found through the registry: the prefix is what its entity IDs share (the car's VIN)
+      const ids = Object.values(this._tk).map(x => x.split(".")[1]);
+      let c = ids[0]; for (const x of ids) while (c && !x.startsWith(c)) c = c.slice(0, -1);
+      p = c.replace(/_+$/, "") || this._tk["sensor.odometer"].split(".")[1];
+    }
     if (!p) {
       const k = Object.keys(h.states).find(e => /^sensor\..+_fuel_range$/.test(e) && h.states[e.replace("_fuel_range", "_odometer")] && !isNA(e));
       if (k) p = k.slice(7, -11);
@@ -104,7 +158,8 @@ class YarisCard extends HTMLElement {
     }
     this._p = p; this._na = na; this._sfx = sfx;
     // only redraw when something shown changes (plus once a minute for the "x hours" clock)
-    const sig = p ? Object.keys(h.states).filter(e => e.includes(p)).map(e => e + h.states[e].last_updated).join() + Math.floor(Date.now() / 60000) : "none";
+    const watch = new Set(Object.values(this._tk || {}));
+    const sig = p ? Object.keys(h.states).filter(e => e.includes(p) || watch.has(e)).map(e => e + h.states[e].last_updated).join() + Math.floor(Date.now() / 60000) + (h.locale?.language || "") : "none";
     if (sig === this._sig) return; this._sig = sig;
     this._render();
   }
@@ -112,6 +167,10 @@ class YarisCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const r = this.shadowRoot, h = this._hass, p = this._p, na = this._na, sfx = this._sfx;
     const id = (dom, s) => na && !sfx ? `${dom}.${s}_${p}` : `${dom}.${p}_${s}`;   // entity id for this car's naming style
+    const T = !na && this._tk || {}, ent = (dom, s) => h.states[T[`${dom}.${TK[s] || s}`]] || h.states[id(dom, s)];   // by translation key first
+    const lang = String(this._config.language || h.locale?.language || h.language || "en").toLowerCase(), L = { ...LANG.en, ...(LANG[lang] || LANG[lang.split("-")[0]] || {}) };
+    const country = String(h.config?.country || "").toUpperCase(), side = String(this._config.drive_side || "").toLowerCase();
+    const lhd = side === "left" ? true : side === "right" ? false : country ? !RHD.has(country) : na;   // left-hand drive: the driver sits on the left
     const units = this._config.units === "metric" ? "metric" : "imperial";
     const locale = h.locale?.language;
     const distance = (val, dp = 0, srcUnit = "km") => {
@@ -126,23 +185,21 @@ class YarisCard extends HTMLElement {
       // ha-toyota-na is installed but made no odometer / fuel sensors: 2026+ (24MM) cars such as the new RAV4 send their data
       // through an API the current ha-toyota-na release doesn't read yet, so the car only gets a lock and remote start.
       const naOnly = Object.values(h.entities || {}).some(e => e.platform === "toyota_na");
-      r.innerHTML = `<style>${CSS}</style><ha-card>${naOnly
-        ? "ha-toyota-na is installed, but it hasn't created any odometer or fuel sensors for your car, so there's nothing to show yet. 2026 and newer models (Toyota's new 24MM platform, e.g. the 2026 RAV4) need a newer ha-toyota-na: see the card's README on GitHub."
-        : "No Toyota car found (pytoyoda/ha_toyota or widewing/ha-toyota-na integration)."}</ha-card>`;
+      r.innerHTML = `<style>${CSS}</style><ha-card>${esc(naOnly ? L.naOnly : L.noCar)}</ha-card>`;
       return;
     }
-    const S = s => h.states[id("sensor", s)], B = s => h.states[id("binary_sensor", s)]?.state, BE = s => h.states[id("binary_sensor", s)];
+    const S = s => ent("sensor", s), B = s => ent("binary_sensor", s)?.state, BE = s => ent("binary_sensor", s);
 
     const fuel = num(S("fuel_level")?.state), rangeEnt = S(na ? "distance_to_empty" : "fuel_range"), range = num(rangeEnt?.state), odoEnt = S("odometer"), odo = num(odoEnt?.state);
     const battery = num(S(na ? "ev_battery_level" : "battery_level")?.state), batteryRangeEnt = S(na ? "ev_range" : "battery_range"), batteryRangeAC = S(na ? "ev_range_ac" : "battery_range_with_ac");
     const charging = na ? B("charging_status") : S("charging_status")?.state, chargeTime = S(na ? "remaining_charge_time" : "remaining_charging_time")?.state;
     // binary sensors: door/window/hood/trunk on = open, lock on = unlocked
     const doors = na
-      ? { front_driver: "driver", front_passenger: "passenger", rear_driver: "rear left", rear_passenger: "rear right" }
-      : { driverseat: "driver", passengerseat: "passenger", leftrearseat: "rear left", rightrearseat: "rear right" };
+      ? { front_driver: 1, front_passenger: 1, rear_driver: 1, rear_passenger: 1 }
+      : { driverseat: 1, passengerseat: 1, leftrearseat: 1, rightrearseat: 1 };
     const lockKeys = [...Object.keys(doors), "trunk"];
     const lockSuffix = na ? "_door_lock" : "_lock";
-    const lockEnt = h.states[na ? `lock.${p}` : `lock.${p}_door_lock`] || h.states[`lock.door_lock_${p}`];
+    const lockEnt = (na ? h.states[`lock.${p}`] : ent("lock", "door_lock")) || h.states[`lock.door_lock_${p}`];
     const hasLocks = !na || lockKeys.some(k => BE(`${k}${lockSuffix}`)) || !!lockEnt;
     const unlocked = lockKeys.some(k => B(`${k}${lockSuffix}`) === "on") || lockEnt?.state === "unlocked";
     const hasTrunk = !na || !!BE("trunk"), hasHood = !na || !!BE("hood");
@@ -153,11 +210,11 @@ class YarisCard extends HTMLElement {
     const winsOpen = sideWinKeys.some(k => winEnt(k)?.state === "on");
     const hasMoonroof = na && !!BE("moonroof"), moonroofOpen = B("moonroof") === "on";
     const driving = na ? (num(S("speed")?.state) || 0) > 0 : B("driving") === "on";
-    const tr = na ? (h.states[id("device_tracker", "last_parked_location")] || h.states[id("device_tracker", "current_location")]) : h.states[`device_tracker.${p}_parking_location`];
+    const tr = na ? (h.states[id("device_tracker", "last_parked_location")] || h.states[id("device_tracker", "current_location")]) : ent("device_tracker", "parking_location");
     const z = h.states["zone.home"]?.attributes, la = tr?.attributes?.latitude, lo = tr?.attributes?.longitude;
     const away = z && la ? dist(z.latitude, z.longitude, la, lo) : null;
     const awayKm = away === null ? null : away / 1000;
-    const where = driving ? "driving" : away === null ? "parked" : away < 200 ? "parked · home" : `parked · ${distance(awayKm, 1)} ${distanceUnit}`;
+    const where = driving ? L.driving : away === null ? L.parked : away < 200 ? L.parkedHome : L.parkedAt(`${distance(awayKm, 1)} ${distanceUnit}`);
     const yr = S("current_year_statistics")?.attributes || {}, yrKm = num(S("current_year_statistics")?.state);
     const averageConsumption = num(yr.Average_fuel_consumed);
     const consumption = averageConsumption === null ? null : units === "metric" ? averageConsumption : Math.round(L100_MPG / averageConsumption);
@@ -165,9 +222,9 @@ class YarisCard extends HTMLElement {
     const evPct = yrKm && num(yr.EV_distance) !== null ? Math.round(100 * yr.EV_distance / yrKm) : null;
     const trip = (S("recent_trips")?.attributes?.trips || [])[0];
     const tripCount = num(S("recent_trips")?.state), avgSpeed = num(S("average_speed_week")?.state);
-    const climate = h.states[`climate.${p}_climate`], climateAttrs = climate?.attributes || {};
+    const climate = ent("climate", "climate"), climateAttrs = climate?.attributes || {};
     const climateOn = climate && !["off", "unavailable", "unknown"].includes(climate.state);
-    const hazardsOn = h.states[`switch.${p}_hazard_lights`]?.state === "on";
+    const hazardsOn = ent("switch", "hazard_lights")?.state === "on";
     const svc = S("last_service"), svcOdo = num(svc?.attributes?.odometer), nextSvcEnt = S("next_service"), nextSvc = num(nextSvcEnt?.state);
     // ha_toyota reports the service odometer in the integration's own unit (km or mi), the same unit as the odometer
     // sensor, unless the odometer's display unit was changed in HA (then the service odometer stays in km).
@@ -193,47 +250,48 @@ class YarisCard extends HTMLElement {
       <text x="100" y="108" text-anchor="middle" fill="#fff" font-size="44" font-weight="500">${fuel === null ? "–" : Math.round(fuel)}%</text></svg>`;
     const batt = Math.max(0, Math.min(100, battery ?? 0));
     const battClass = batt <= 20 ? "low" : batt <= 50 ? "medium" : "";
-    const batteryCard = battery === null ? "" : `<div class="ev"><div class="battery-icon" role="img" aria-label="${Math.round(battery)} percent battery"><div class="battery-fill ${battClass}" style="width:${batt}%"></div></div>
-      <div class="ev-main"><span>hybrid battery</span><b>${Math.round(battery)}%</b></div>
-      <div class="ev-range"><span>electric range</span><b>${entDist(batteryRangeEnt)} ${distanceUnit}</b><span>with A/C: ${entDist(batteryRangeAC)} ${distanceUnit}</span></div>
-      <div class="ev-status">${charging === "unknown" || charging === "unavailable" || !charging ? "Charging: –" : `Charging: ${esc(charging)}`}${chargeTime && !["unknown", "unavailable"].includes(chargeTime) ? ` · ${esc(chargeTime)} remaining` : ""}</div></div>`;
+    const batteryCard = battery === null ? "" : `<div class="ev"><div class="battery-icon" role="img" aria-label="${esc(L.pctBattery(Math.round(battery)))}"><div class="battery-fill ${battClass}" style="width:${batt}%"></div></div>
+      <div class="ev-main"><span>${L.hybridBattery}</span><b>${Math.round(battery)}%</b></div>
+      <div class="ev-range"><span>${L.electricRange}</span><b>${entDist(batteryRangeEnt)} ${distanceUnit}</b><span>${L.withAC}: ${entDist(batteryRangeAC)} ${distanceUnit}</span></div>
+      <div class="ev-status">${charging === "unknown" || charging === "unavailable" || !charging ? `${L.charging}: –` : `${L.charging}: ${esc(charging)}`}${chargeTime && !["unknown", "unavailable"].includes(chargeTime) ? ` · ${esc(chargeTime)} ${L.remaining}` : ""}</div></div>`;
     const extraInfo = this._config.show_extra_info === true ? (na ? `
-          ${num(S("speed")?.state) !== null ? `<div><span>current speed</span><b>${entDist(S("speed"))} ${units === "metric" ? "km/h" : "mph"}</b></div>` : ""}
-          ${BE("remote_start") ? `<div><span>remote start</span><b>${B("remote_start") === "on" ? "on" : "off"}</b></div>` : ""}
-          ${S("last_tire_pressure_update_timestamp") ? `<div><span>tires updated</span><b>${since(S("last_tire_pressure_update_timestamp").state)}</b></div>` : ""}
-          ${S("trip_details_a") ? `<div><span>trip A</span><b>${entDist(S("trip_details_a"), 1)} ${distanceUnit}</b></div>` : ""}
-          ${S("trip_details_b") ? `<div><span>trip B</span><b>${entDist(S("trip_details_b"), 1)} ${distanceUnit}</b></div>` : ""}` : `
-          <div><span>average speed this week</span><b>${avgSpeed === null ? "–" : `${distance(avgSpeed)} ${units === "metric" ? "km/h" : "mph"}`}</b></div>
-          <div><span>recent trips</span><b>${tripCount === null ? "–" : tripCount}</b></div>
-          <div><span>climate</span><b>${climateOn ? "on" : climate ? "off" : "–"}${num(climateAttrs.temperature) === null ? "" : ` · ${num(climateAttrs.temperature)}°`}</b></div>
-          <div><span>cabin temperature</span><b>${num(S("cabin_temperature")?.state) === null ? "–" : `${num(S("cabin_temperature").state)}°`}</b></div>
-          <div><span>seat heating</span><b>${["seat_heater_driver", "seat_heater_passenger", "seat_heater_rear_driver", "seat_heater_rear_passenger"].some(k => climateAttrs[k] && climateAttrs[k] !== "off") ? "on" : "off"}</b></div>
-          <div><span>steering wheel heater</span><b>${climateAttrs.steering_heater ? "on" : "off"}</b></div>
-          <div><span>hazard lights</span><b>${hazardsOn ? "on" : "off"}</b></div>
-          <div><span>trip history</span><b>${trip ? esc(trip.label || trip.name || "available") : "No trips yet"}</b></div>`) : "";
+          ${num(S("speed")?.state) !== null ? `<div><span>${L.currentSpeed}</span><b>${entDist(S("speed"))} ${units === "metric" ? "km/h" : "mph"}</b></div>` : ""}
+          ${BE("remote_start") ? `<div><span>${L.remoteStart}</span><b>${B("remote_start") === "on" ? L.on : L.off}</b></div>` : ""}
+          ${S("last_tire_pressure_update_timestamp") ? `<div><span>${L.tiresUpdated}</span><b>${since(S("last_tire_pressure_update_timestamp").state, L)}</b></div>` : ""}
+          ${S("trip_details_a") ? `<div><span>${L.tripA}</span><b>${entDist(S("trip_details_a"), 1)} ${distanceUnit}</b></div>` : ""}
+          ${S("trip_details_b") ? `<div><span>${L.tripB}</span><b>${entDist(S("trip_details_b"), 1)} ${distanceUnit}</b></div>` : ""}` : `
+          <div><span>${L.avgSpeedWeek}</span><b>${avgSpeed === null ? "–" : `${distance(avgSpeed)} ${units === "metric" ? "km/h" : "mph"}`}</b></div>
+          <div><span>${L.recentTrips}</span><b>${tripCount === null ? "–" : tripCount}</b></div>
+          <div><span>${L.climate}</span><b>${climateOn ? L.on : climate ? L.off : "–"}${num(climateAttrs.temperature) === null ? "" : ` · ${num(climateAttrs.temperature)}°`}</b></div>
+          <div><span>${L.cabinTemp}</span><b>${num(S("cabin_temperature")?.state) === null ? "–" : `${num(S("cabin_temperature").state)}°`}</b></div>
+          <div><span>${L.seatHeating}</span><b>${["seat_heater_driver", "seat_heater_passenger", "seat_heater_rear_driver", "seat_heater_rear_passenger"].some(k => climateAttrs[k] && climateAttrs[k] !== "off") ? L.on : L.off}</b></div>
+          <div><span>${L.wheelHeater}</span><b>${climateAttrs.steering_heater ? L.on : L.off}</b></div>
+          <div><span>${L.hazards}</span><b>${hazardsOn ? L.on : L.off}</b></div>
+          <div><span>${L.tripHistory}</span><b>${trip ? esc(trip.label || trip.name || L.available) : L.noTrips}</b></div>`) : "";
 
     // top-down car (front at the top); doors, windows, or tire pressures at the corners.
-    // UK cars are right-hand drive (driver top right); NA cars are left-hand drive (driver top left).
+    // Right-hand drive puts the driver top right, left-hand drive top left (drive_side, or your Home Assistant country).
     const corner = (k, lbl) => {
       const dEnt = BE(`${k}_door`), tEnt = na ? S(`${k}_tire`) : null, psi = num(tEnt?.state);
       const wEnt = winEnt(k), hasWin = hasKnownState(wEnt), wOpen = wEnt?.state === "on";
-      const winLine = hasWin ? `<small class="${wOpen ? "bad" : ""}">win: ${wOpen ? "open" : na ? "closed" : "shut"}</small>` : "";
-      if (dEnt) { const o = dEnt.state === "on"; return `<div class="corner ${o ? "bad" : ""}"><b>${o ? "Open" : na ? "Closed" : "Shut"}</b><span>${lbl}</span>${winLine}</div>`; }
+      const winLine = hasWin ? `<small class="${wOpen ? "bad" : ""}">${L.win}: ${wOpen ? L.open : na ? L.closed : L.shut}</small>` : "";
+      if (dEnt) { const o = dEnt.state === "on"; return `<div class="corner ${o ? "bad" : ""}"><b>${o ? L.Open : na ? L.Closed : L.Shut}</b><span>${lbl}</span>${winLine}</div>`; }
       if (psi !== null) return `<div class="corner ${psi < 28 ? "bad" : ""}"><b>${Math.round(psi)} ${esc(tEnt.attributes?.unit_of_measurement || "psi")}</b><span>${lbl}</span>${winLine}</div>`;
-      if (hasWin) return `<div class="corner ${wOpen ? "bad" : ""}"><b>${wOpen ? "Open" : na ? "Closed" : "Shut"}</b><span>${lbl}</span><small>window</small></div>`;
-      return `<div class="corner"><b>${na ? "–" : "Shut"}</b><span>${lbl}</span></div>`;
+      if (hasWin) return `<div class="corner ${wOpen ? "bad" : ""}"><b>${wOpen ? L.Open : na ? L.Closed : L.Shut}</b><span>${lbl}</span><small>${L.window}</small></div>`;
+      return `<div class="corner"><b>${na ? "–" : L.Shut}</b><span>${lbl}</span></div>`;
     };
     const doorCol = k => B(`${k}_door`) === "on" || winEnt(k)?.state === "on" ? "#e0533d" : "#2b2b2b";
-    const [flKey, flLbl, frKey, frLbl, rlKey, rlLbl, rrKey, rrLbl] = na
-      ? ["front_driver", "driver", "front_passenger", "passenger", "rear_driver", "rear left", "rear_passenger", "rear right"]
-      : ["passengerseat", "passenger", "driverseat", "driver", "leftrearseat", "rear left", "rightrearseat", "rear right"];
+    // ha-toyota-na's rear_driver / rear_passenger are behind the driver / passenger; ha_toyota's rear doors are left / right
+    const [dK, pK, rdK, rpK] = na ? ["front_driver", "front_passenger", "rear_driver", "rear_passenger"] : ["driverseat", "passengerseat", lhd ? "leftrearseat" : "rightrearseat", lhd ? "rightrearseat" : "leftrearseat"];
+    const [flKey, flLbl, frKey, frLbl] = lhd ? [dK, L.driver, pK, L.passenger] : [pK, L.passenger, dK, L.driver];
+    const [rlKey, rlLbl, rrKey, rrLbl] = lhd ? [rdK, L.rearLeft, rpK, L.rearRight] : [rpK, L.rearLeft, rdK, L.rearRight];
     const car = `<svg viewBox="0 0 100 200">
       <defs><linearGradient id="yb" x1="0" x2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset=".5" stop-color="#3a3a3a"/><stop offset="1" stop-color="#1a1a1a"/></linearGradient></defs>
       <rect x="10" y="6" width="80" height="188" rx="30" fill="url(#yb)" stroke="#555" stroke-width="1"/>
       <path d="M22 18 Q50 8 78 18 L76 46 Q50 40 24 46 Z" fill="${B("hood") === "on" ? "#e0533d" : "#2a2a2a"}"/>
       <path d="M22 54 Q50 46 78 54 L72 82 Q50 77 28 82 Z" fill="#0d0d0d" stroke="#666" stroke-width=".6"/>
       <rect x="27" y="86" width="46" height="58" rx="8" fill="#151515"/>
-      <text x="50" y="119" text-anchor="middle" fill="#fff" font-size="11">${!hasLocks ? "" : unlocked ? "unlocked" : "locked"}</text>
+      <text x="50" y="119" text-anchor="middle" fill="#fff" font-size="${(unlocked ? L.unlocked : L.locked).length > 8 ? 9 : 11}">${!hasLocks ? "" : unlocked ? L.unlocked : L.locked}</text>
       <path d="M28 150 Q50 154 72 150 L74 168 Q50 172 26 168 Z" fill="#0d0d0d" stroke="#666" stroke-width=".6"/>
       <path d="M24 174 Q50 178 76 174 L74 188 Q50 194 26 188 Z" fill="${B("trunk") === "on" ? "#e0533d" : "#2a2a2a"}"/>
       <rect x="6" y="58" width="5" height="40" rx="2" fill="${doorCol(flKey)}"/><rect x="89" y="58" width="5" height="40" rx="2" fill="${doorCol(frKey)}"/>
@@ -242,26 +300,26 @@ class YarisCard extends HTMLElement {
 
     const lastRep = S(na ? "last_update_timestamp" : "status_last_reported_by_car")?.state;
     const statsHtml = na ? "" : `
-          <div><span>average ${consumptionUnit}</span><b>${consumption === null ? "–" : formatNumber(consumption, locale, units === "metric" ? 1 : 0)}</b></div><div><span>electric driving</span><b>${evPct ?? "–"}%</b></div>
-          <div><span>hybrid score</span><b>${yr.Hybrid_score ? Math.round(yr.Hybrid_score) : "–"}</b></div><div><span>last trip score</span><b>${esc(trip?.scores?.global ?? "–")}</b></div>`;
+          <div><span>${L.average(consumptionUnit)}</span><b>${consumption === null ? "–" : formatNumber(consumption, locale, units === "metric" ? 1 : 0)}</b></div><div><span>${L.electricDriving}</span><b>${evPct ?? "–"}%</b></div>
+          <div><span>${L.hybridScore}</span><b>${yr.Hybrid_score ? Math.round(yr.Hybrid_score) : "–"}</b></div><div><span>${L.lastTripScore}</span><b>${esc(trip?.scores?.global ?? "–")}</b></div>`;
     const svcBox = na
-      ? (nextSvc !== null ? `<fieldset class="box"><legend>next service</legend><b>in ${entDist(nextSvcEnt)} ${distanceUnit}</b></fieldset>` : "")
-      : `<fieldset class="box"><legend>last service</legend><b>${svc?.state && !["unknown", "unavailable"].includes(svc.state) ? new Date(svc.state).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–"}</b>
-            <b>${svcGap !== null ? `${distance(svcGap, 0, odoUnit)} ${distanceUnit} ago` : ""}</b></fieldset>`;
+      ? (nextSvc !== null ? `<fieldset class="box"><legend>${L.nextService}</legend><b>${L.inDist(`${entDist(nextSvcEnt)} ${distanceUnit}`)}</b></fieldset>` : "")
+      : `<fieldset class="box"><legend>${L.lastService}</legend><b>${svc?.state && !["unknown", "unavailable"].includes(svc.state) ? new Date(svc.state).toLocaleDateString(LANG[lang] && lang !== "en" ? lang : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–"}</b>
+            <b>${svcGap !== null ? L.ago(`${distance(svcGap, 0, odoUnit)} ${distanceUnit}`) : ""}</b></fieldset>`;
     const cellsHtml = statsHtml || extraInfo || svcBox ? `<div class="cells">${statsHtml}${extraInfo}${svcBox}</div>` : "";
 
     r.innerHTML = `<style>${CSS}</style><ha-card>
-      <div class="top"><span class="upd ${this._busy ? "busy" : ""}" title="Ask the car for an update"><i></i>${since(lastRep)}</span>
-        <span class="park ${driving ? "drive" : ""}" title="Open in Google Maps">${esc(where)}</span></div>
+      <div class="top"><span class="upd ${this._busy ? "busy" : ""}" title="${esc(L.askUpdate)}"><i></i>${since(lastRep, L)}</span>
+        <span class="park ${driving ? "drive" : ""}" title="${esc(L.openMaps)}">${esc(where)}</span></div>
       <div class="hero">${pic ? `<img src="${esc(pic)}" alt="">` : `<ha-icon icon="mdi:car-hatchback"></ha-icon>`}</div>
       <div class="mid">
-        <div class="list">${st("doors", unlocked, ["locked", "unlocked"], "warn", hasLocks)}${st(na ? "trunk" : "boot", B("trunk") === "on", ["closed", "open"], "bad", hasTrunk)}${st(na ? "hood" : "bonnet", B("hood") === "on", ["closed", "open"], "bad", hasHood)}
-          ${st("windows", winsOpen, ["closed", "open"], "bad", hasWins)}${st("moonroof", moonroofOpen, ["closed", "open"], "bad", hasMoonroof)}${st("warnings", warn, ["none", "on"], "bad", hasWarn)}</div>
-        <div class="kv">${!na || range !== null ? `<span>estimated range</span><b>${entDist(rangeEnt)} ${distanceUnit}</b>` : ""}<span>odometer</span><b>${entDist(odoEnt)} ${distanceUnit}</b></div>
+        <div class="list">${st(L.doors, unlocked, [L.locked, L.unlocked], "warn", hasLocks)}${st(na ? L.trunk : L.boot, B("trunk") === "on", [L.closed, L.open], "bad", hasTrunk)}${st(na ? L.hood : L.bonnet, B("hood") === "on", [L.closed, L.open], "bad", hasHood)}
+          ${st(L.windows, winsOpen, [L.closed, L.open], "bad", hasWins)}${st(L.moonroof, moonroofOpen, [L.closed, L.open], "bad", hasMoonroof)}${st(L.warnings, warn, [L.none, L.on], "bad", hasWarn)}</div>
+        <div class="kv">${!na || range !== null ? `<span>${L.range}</span><b>${entDist(rangeEnt)} ${distanceUnit}</b>` : ""}<span>${L.odometer}</span><b>${entDist(odoEnt)} ${distanceUnit}</b></div>
         <div class="gauge">${gauge}</div>
       </div>
       ${batteryCard}
-      <div class="hr"><span>information</span></div>
+      <div class="hr"><span>${L.information}</span></div>
       <div class="info" style="${cellsHtml ? "" : "grid-template-columns:1fr"}">
         ${cellsHtml}
         <div class="topdown">${corner(flKey, flLbl)}${car}${corner(frKey, frLbl)}${corner(rlKey, rlLbl)}${corner(rrKey, rrLbl)}</div>
@@ -273,7 +331,7 @@ class YarisCard extends HTMLElement {
         const devId = h.entities?.[id("sensor", "odometer")]?.device_id || h.entities?.[id("sensor", "fuel_level")]?.device_id;
         if (devId) h.callService("toyota_na", "refresh", { vehicle: devId });
       } else {
-        h.callService("button", "press", { entity_id: `button.${p}_refresh_vehicle_status` });
+        h.callService("button", "press", { entity_id: T["button.refresh_vehicle_status"] || `button.${p}_refresh_vehicle_status` });
       }
       this._busy = true; this._sig = null; this._render(); setTimeout(() => { this._busy = false; this._sig = null; this._render(); }, 60000);
     });

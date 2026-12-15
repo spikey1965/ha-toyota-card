@@ -78,6 +78,8 @@ prefix: abc123def456   # ha_toyota: the part between "sensor." and "_odometer"
 | `units` | `imperial` | `metric` shows km, km/h and L/100 km; `imperial` shows miles, mph and UK mpg |
 | `show_extra_info` | `false` | Set to `true` to show optional extra vehicle details |
 | `image` | integration `entity_picture` | Optional image URL or `/local/...` path for the car photo (useful for `ha-toyota-na`, which does not provide `entity_picture`) |
+| `drive_side` | from your Home Assistant country | `left` puts the driver on the left of the top-down car (mainland Europe, North America), `right` on the right (UK, Ireland, Australia, Japan…). Without a country set, `ha_toyota` cars show right-hand drive and `ha-toyota-na` cars left-hand drive |
+| `language` | your Home Assistant language | The card's words: `en` (English) or `de` (German). Languages without a translation yet show English |
 
 The battery gauge appears automatically when the selected car reports a numeric battery level (for example, an electric or plug-in hybrid Toyota). `show_extra_info` is opt-in, so existing cards keep their current layout unless you enable it.
 
@@ -86,6 +88,12 @@ The card fills the space it's given. It looks best in a **Panel** view or a larg
 ### Units
 
 The `units` option applies to vehicle and electric range, odometer, distance from home, distance since last service (or until next service), and speed. Sensors that report their own unit (`mi` or `km`) are converted automatically. Set `units: metric` to keep metric units, or `units: imperial` to show miles, mph and UK mpg. The default remains `imperial` so existing cards keep their current display.
+
+### Other languages
+
+The card uses your Home Assistant language. It speaks English and German so far. To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
+
+If your Home Assistant isn't in English, `ha_toyota` names the entities in your language (for example `sensor.<car>_kilometerzahler` in German). The card finds them anyway, from the hidden key each entity keeps in every language, so you don't need to rename anything. That needs version 1.3.0 or later.
 
 ### 2026 and newer models (Toyota's 24MM platform, e.g. the 2026 RAV4)
 

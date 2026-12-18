@@ -9,10 +9,10 @@
 //         units: metric | imperial   (optional; defaults to imperial for backwards compatibility)
 //         image: <URL or local path to a car photo>   (optional; falls back to integration entity_picture)
 //         drive_side: left | right   (optional; from your Home Assistant country, else right for ha_toyota and left for ha-toyota-na)
-//         language: en | de   (optional; defaults to your Home Assistant language, English if there's no translation yet)
+//         language: en | de | es   (optional; defaults to your Home Assistant language, English if there's no translation yet)
 //         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;
@@ -57,6 +57,22 @@ const LANG = {
     nextService: "Nächster Service", inDist: d => `in ${d}`, lastService: "Letzter Service", ago: d => `vor ${d}`,
     doors: "Türen", boot: "Kofferraum", trunk: "Kofferraum", bonnet: "Motorhaube", hood: "Motorhaube", windows: "Fenster", moonroof: "Schiebedach", warnings: "Warnungen", none: "keine",
     range: "Geschätzte Reichweite", odometer: "Kilometerstand", information: "Informationen", askUpdate: "Daten vom Auto abrufen", openMaps: "In Google Maps öffnen",
+  },
+  es: {   // Spanish: from Xose-Anton (issue #9), thank you
+    min: n => `hace ${n} min`, hours: n => `hace ${n} horas`, days: n => `hace ${n} días`,
+    driving: "conduciendo", parked: "aparcado", parkedHome: "aparcado · en casa", parkedAt: d => `aparcado · a ${d}`,
+    noCar: "No se ha encontrado ningún vehículo Toyota (integración pytoyoda/ha_toyota o widewing/ha-toyota-na).",
+    naOnly: "ha-toyota-na está instalado, pero no ha creado ningún sensor de odómetro ni de combustible para tu vehículo, por lo que aún no hay nada que mostrar. Los modelos de 2026 en adelante (basados en la nueva plataforma 24MM de Toyota, por ejemplo, el RAV4 2026) requieren una versión más reciente de ha-toyota-na; consulta el archivo README en GitHub.",
+    hybridBattery: "batería híbrida", electricRange: "autonomía eléctrica", withAC: "con A/C", charging: "Cargando", remaining: "restante", pctBattery: n => `${n} % batería`,
+    currentSpeed: "velocidad actual", remoteStart: "arranque remoto", on: "encendido", off: "apagado", warningsOn: "activos", tiresUpdated: "neumáticos actualizados", tripA: "viaje A", tripB: "viaje B",
+    avgSpeedWeek: "velocidad media esta semana", recentTrips: "viajes recientes", climate: "clima", cabinTemp: "temperatura habitáculo", seatHeating: "calefacción de los asientos",
+    wheelHeater: "calefacción del volante", hazards: "luces de emergencia", tripHistory: "historial de viajes", noTrips: "No hay viajes", available: "disponible",
+    win: "ventana", open: "abierto", closed: "cerrado", shut: "cerrado", Open: "Abierto", Closed: "Cerrado", Shut: "Cerrado", window: "ventana",
+    driver: "conductor", passenger: "pasajero", rearLeft: "trasera izquierda", rearRight: "trasera derecha", locked: "bloqueado", unlocked: "desbloqueado",
+    average: u => `media ${u}`, electricDriving: "conducción eléctrica", hybridScore: "puntuación híbrida", drivingScore: "puntuación de conducción", lastTripScore: "puntuación del último viaje",
+    nextService: "próxima revisión", inDist: d => `en ${d}`, lastService: "última revisión", ago: d => `hace ${d}`,
+    doors: "puertas", boot: "maletero", trunk: "maletero", bonnet: "capó", hood: "capó", windows: "ventanas", moonroof: "techo solar", warnings: "avisos", none: "ninguno",
+    range: "autonomía estimada", odometer: "odómetro", information: "información", askUpdate: "Solicitar una actualización al vehículo", openMaps: "Abrir en Google Maps",
   },
 };
 // ha_toyota names entity IDs from the translated name (German HA: sensor.<car>_kilometerzahler), but each entity's

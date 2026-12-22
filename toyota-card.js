@@ -13,7 +13,7 @@
 //         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
 //         ev: true | false   (optional; electric-car layout, on by default when the car reports a battery level but no fuel level)
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;

@@ -54,7 +54,7 @@ The first time you use Marketplace, tick **I understand the risks and agree** an
 
 1. Download `toyota-card.js` from the [latest release](../../releases/latest).
 2. Copy it to `config/www/toyota-card.js`.
-3. Go to **Settings → Dashboards → ⋮ → Resources**, add `/local/toyota-card.js?v=1.5.0` as a **JavaScript module**, then reload your browser.
+3. Go to **Settings → Dashboards → ⋮ → Resources**, add `/local/toyota-card.js?v=1.6.0` as a **JavaScript module**, then reload your browser.
 
 ## Use
 
@@ -94,7 +94,7 @@ The `units` option applies to vehicle and electric range, odometer, distance fro
 
 ### Other languages
 
-The card uses your Home Assistant language. It speaks English, German, Spanish and Estonian so far (German checked by Doerch, Spanish from Xose-Anton, thank you). To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
+The card uses your Home Assistant language. It speaks English, German, Spanish and Estonian so far (German checked by Doerch, Spanish from Xose-Anton, Estonian and the electric-car layout from tiit12, thank you). To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
 
 If your Home Assistant isn't in English, `ha_toyota` names the entities in your language (for example `sensor.<car>_kilometerzahler` in German). The card finds them anyway, from the hidden key each entity keeps in every language, so you don't need to rename anything. That needs version 1.3.0 or later.
 
@@ -118,6 +118,7 @@ I build and look after this card in my spare time.
 
 - If you find a bug, [open an issue](../../issues/new/choose) and fill in the form. A screenshot and the entity list help a lot.
 - For another car brand or a new feature, use the feature request form. Pull requests are very welcome. I can only test on my own car, so I can't promise every request.
+- Using this card? [Leave a review](https://mymediabuild.uk/leave-a-review/). Honest reviews help other people decide.
 - If you like the card, a star on GitHub helps other people find it, and you can [buy me a coffee](https://buymeacoffee.com/bobgreggr). There are more free Home Assistant cards and guides at [mymediabuild.uk](https://mymediabuild.uk).
 
 ## Thanks

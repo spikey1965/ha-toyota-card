@@ -9,8 +9,9 @@
 //         units: metric | imperial   (optional; defaults to imperial for backwards compatibility)
 //         image: <URL or local path to a car photo>   (optional; falls back to integration entity_picture)
 //         drive_side: left | right   (optional; from your Home Assistant country, else right for ha_toyota and left for ha-toyota-na)
-//         language: en | de | es   (optional; defaults to your Home Assistant language, English if there's no translation yet)
+//         language: en | de | es | et   (optional; defaults to your Home Assistant language, English if there's no translation yet)
 //         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
+//         ev: true | false   (optional; electric-car layout, on by default when the car reports a battery level but no fuel level)
 
 const VERSION = "1.5.0";
 const KM_MI = 0.621371, L100_MPG = 282.481;
@@ -41,6 +42,27 @@ const LANG = {
     nextService: "next service", inDist: d => `in ${d}`, lastService: "last service", ago: d => `${d} ago`,
     doors: "doors", boot: "boot", trunk: "trunk", bonnet: "bonnet", hood: "hood", windows: "windows", moonroof: "moonroof", warnings: "warnings", none: "none",
     range: "estimated range", odometer: "odometer", information: "information", askUpdate: "Ask the car for an update", openMaps: "Open in Google Maps",
+    // electric cars (ev mode)
+    chargingTitle: "charging", nextCharge: "next charge", fullAt: "full at", until: t => `until ${t}`, today: "today", thisMonth: "this month",
+    duration: (h, m) => h ? `${h} h ${m} min` : `${m} min`,
+    chargeState: { none: "not charging", plugged: "plugged in", charging: "charging", charge_complete: "fully charged" },
+  },
+  et: {   // Estonian
+    min: n => `${n} min tagasi`, hours: n => `${n} h tagasi`, days: n => `${n} päeva tagasi`,
+    driving: "sõidab", parked: "pargitud", parkedHome: "pargitud · kodus", parkedAt: d => `pargitud · ${d}`,
+    noCar: "Toyota autot ei leitud (integratsioon pytoyoda/ha_toyota või widewing/ha-toyota-na).",
+    hybridBattery: "hübriidaku", electricRange: "elektriline sõiduulatus", withAC: "kliimaga", charging: "Laadimine", remaining: "jäänud", pctBattery: n => `aku ${n} protsenti`,
+    currentSpeed: "kiirus", remoteStart: "kaugkäivitus", on: "sees", off: "väljas", warningsOn: "põlevad", tiresUpdated: "rehvirõhk uuendatud", tripA: "päevaläbisõit A", tripB: "päevaläbisõit B",
+    avgSpeedWeek: "nädala keskmine kiirus", recentTrips: "viimased sõidud", climate: "kliima", cabinTemp: "salongi temperatuur", seatHeating: "istmesoojendus",
+    wheelHeater: "roolisoojendus", hazards: "ohutuled", tripHistory: "sõidulugu", noTrips: "Sõite veel pole", available: "olemas",
+    win: "aken", open: "lahti", closed: "kinni", shut: "kinni", Open: "Lahti", Closed: "Kinni", Shut: "Kinni", window: "aken",
+    driver: "juht", passenger: "kaassõitja", rearLeft: "taga vasak", rearRight: "taga parem", locked: "lukus", unlocked: "lukustamata",
+    average: u => `keskmine ${u}`, electricDriving: "elektriga sõidetud", hybridScore: "hübriidi hinne", drivingScore: "sõiduhinne", lastTripScore: "viimase sõidu hinne",
+    nextService: "järgmine hooldus", inDist: d => `${d} pärast`, lastService: "viimane hooldus", ago: d => `${d} tagasi`,
+    doors: "uksed", boot: "pagasiruum", trunk: "pagasiruum", bonnet: "kapott", hood: "kapott", windows: "aknad", moonroof: "katuseluuk", warnings: "hoiatused", none: "pole",
+    range: "sõiduulatus", odometer: "läbisõit", information: "info", askUpdate: "Küsi autolt uued andmed", openMaps: "Ava Google Mapsis",
+    chargingTitle: "laadimine", nextCharge: "järgmine laadimine", fullAt: "täis kell", until: t => `kuni ${t}`, today: "täna", thisMonth: "sel kuul",
+    chargeState: { none: "ei lae", plugged: "juhe ühendatud", charging: "laeb", charge_complete: "täis laetud" },
   },
   de: {   // German: corrections from Doerch (issue #8), thank you
     min: n => `vor ${n} Min.`, hours: n => `vor ${n} Std.`, days: n => `vor ${n} Tagen`,
@@ -248,6 +270,9 @@ class YarisCard extends HTMLElement {
     const evPct = yrKm && num(yr.EV_distance) !== null ? Math.round(100 * yr.EV_distance / yrKm) : null;
     // petrol-only cars (e.g. an Aygo X) report no electric distance and no battery: leave the electric share out
     const hybrid = num(yr.EV_distance) > 0 || battery !== null;
+    // ev mode: a battery-electric car has a battery level but no fuel level (ha_toyota keeps its fuel sensors as unknown)
+    const ev = typeof this._config.ev === "boolean" ? this._config.ev : battery !== null && fuel === null;
+    const dloc = LANG[lang] && lang !== "en" ? lang : "en-GB";   // date/time format follows the card language
     const trip = (S("recent_trips")?.attributes?.trips || [])[0];
     const tripCount = num(S("recent_trips")?.state), avgSpeed = num(S("average_speed_week")?.state);
     const climate = ent("climate", "climate"), climateAttrs = climate?.attributes || {};
@@ -267,18 +292,43 @@ class YarisCard extends HTMLElement {
 
     const st = (label, open, word = ["closed", "open"], cls = "bad", known = true) => !known ? "" : `${label}: <b class="${open ? cls : ""}">${open ? word[1] : word[0]}</b><br>`;
 
-    // fuel gauge: red / amber / green bands, white needle, big %
-    const f = Math.max(0, Math.min(100, fuel ?? 0)), arc = (a0, a1, c) => {
+    // fuel gauge: red / amber / green bands, white needle, big %. ev mode: battery %, bands at 20 / 50 %
+    // (the same limits as the battery icon)
+    const gaugeVal = ev ? battery : fuel, bands = ev ? [.2, .5] : [.3, .62];
+    const f = Math.max(0, Math.min(100, gaugeVal ?? 0)), arc = (a0, a1, c) => {
       const P = a => [100 + 78 * Math.cos(Math.PI * (1 - a)), 100 - 78 * Math.sin(Math.PI * (1 - a))];
       const [x0, y0] = P(a0), [x1, y1] = P(a1);
       return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A78 78 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${c}" stroke-width="30"/>`; };
     const naAngle = Math.PI * (1 - f / 100), nx = 100 + 92 * Math.cos(naAngle), ny = 100 - 92 * Math.sin(naAngle), nx0 = 100 + 58 * Math.cos(naAngle), ny0 = 100 - 58 * Math.sin(naAngle);
-    const gauge = `<svg viewBox="0 0 200 112">${arc(0, .3, "var(--red)")}${arc(.3, .62, "var(--amber)")}${arc(.62, 1, "var(--green)")}
+    const gauge = `<svg viewBox="0 0 200 112">${arc(0, bands[0], "var(--red)")}${arc(bands[0], bands[1], "var(--amber)")}${arc(bands[1], 1, "var(--green)")}
       <line x1="${nx0.toFixed(1)}" y1="${ny0.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" style="stroke:var(--fg)" stroke-width="5" stroke-linecap="round"/>
-      <text x="100" y="108" text-anchor="middle" style="fill:var(--fg)" font-size="44" font-weight="500">${fuel === null ? "–" : Math.round(fuel)}%</text></svg>`;
+      <text x="100" y="108" text-anchor="middle" style="fill:var(--fg)" font-size="44" font-weight="500">${gaugeVal === null ? "–" : Math.round(gaugeVal)}%</text></svg>`;
     const batt = Math.max(0, Math.min(100, battery ?? 0));
     const battClass = batt <= 20 ? "low" : batt <= 50 ? "medium" : "";
-    const batteryCard = battery === null ? "" : `<div class="ev"><div class="battery-icon" role="img" aria-label="${esc(L.pctBattery(Math.round(battery)))}"><div class="battery-fill ${battClass}" style="width:${batt}%"></div></div>
+    // ev mode: the panel shows the charging state; on the right the finish time while charging,
+    // else the next scheduled charge, else the range with A/C
+    const fmtTime = d => d.toLocaleTimeString(dloc, { hour: "2-digit", minute: "2-digit" });
+    const fmtDayTime = d => `${d.toLocaleDateString(dloc, { day: "numeric", month: "numeric" })} ${fmtTime(d)}`;
+    const toDate = v => { const t = v ? Date.parse(v) : NaN; return isNaN(t) ? null : new Date(t); };
+    // ha_toyota reports none / plugged / charging / charge_complete; ha-toyota-na an on / off binary sensor
+    const csAttrs = (!na && S("charging_status")?.attributes) || {};
+    const cs = na ? (charging === "on" ? "charging" : charging === "off" ? "none" : String(charging ?? "")) : String(charging ?? "");
+    const csWord = L.chargeState?.[cs] || (["", "unknown", "unavailable"].includes(cs) ? "–" : cs);
+    const chargeMin = num(chargeTime);
+    const schedStart = toDate(csAttrs.scheduled_charging_start) || toDate(S("next_scheduled_charging_start")?.state);
+    const schedEnd = toDate(csAttrs.scheduled_charging_end);
+    const acRange = `${entDist(batteryRangeAC)} ${distanceUnit}`;
+    let evRight;
+    if (cs === "charging" && chargeMin !== null && chargeMin > 0)
+      evRight = `<span>${L.fullAt}</span><b>${fmtTime(new Date(Date.now() + chargeMin * 60000))}</b><span>${L.duration(Math.floor(chargeMin / 60), Math.round(chargeMin % 60))} ${L.remaining}</span>`;
+    else if (schedStart && schedStart.getTime() > Date.now() && cs !== "charging")
+      evRight = `<span>${L.nextCharge}</span><b>${fmtDayTime(schedStart)}</b>${schedEnd ? `<span>${L.until(fmtTime(schedEnd))}</span>` : ""}`;
+    else evRight = `<span>${L.withAC}</span><b>${acRange}</b>`;
+    const evCard = `<div class="ev"><div class="battery-icon" role="img" aria-label="${esc(L.pctBattery(Math.round(battery ?? 0)))}"><div class="battery-fill ${battClass}" style="width:${batt}%"></div></div>
+      <div class="ev-main"><span>${L.chargingTitle}</span><b>${esc(csWord)}</b></div>
+      <div class="ev-range">${evRight}</div>
+      ${evRight.includes(acRange) ? "" : `<div class="ev-status">${L.withAC}: ${acRange}</div>`}</div>`;
+    const batteryCard = ev ? evCard : battery === null ? "" : `<div class="ev"><div class="battery-icon" role="img" aria-label="${esc(L.pctBattery(Math.round(battery)))}"><div class="battery-fill ${battClass}" style="width:${batt}%"></div></div>
       <div class="ev-main"><span>${L.hybridBattery}</span><b>${Math.round(battery)}%</b></div>
       <div class="ev-range"><span>${L.electricRange}</span><b>${entDist(batteryRangeEnt)} ${distanceUnit}</b><span>${L.withAC}: ${entDist(batteryRangeAC)} ${distanceUnit}</span></div>
       <div class="ev-status">${charging === "unknown" || charging === "unavailable" || !charging ? `${L.charging}: –` : `${L.charging}: ${esc(charging)}`}${chargeTime && !["unknown", "unavailable"].includes(chargeTime) ? ` · ${esc(chargeTime)} ${L.remaining}` : ""}</div></div>`;
@@ -327,7 +377,10 @@ class YarisCard extends HTMLElement {
       <rect x="2" y="56" width="8" height="5" rx="2" fill="#333"/><rect x="90" y="56" width="8" height="5" rx="2" fill="#333"/></svg>`;
 
     const lastRep = S(na ? "last_update_timestamp" : "status_last_reported_by_car")?.state;
-    const statsHtml = na ? "" : `
+    const kmOf = s => { const e = S(s); return `${entDist(e, num(e?.state) !== null && num(e.state) < 100 ? 1 : 0)} ${distanceUnit}`; };
+    const statsHtml = na ? "" : ev ? `
+          <div><span>${L.drivingScore}</span><b>${yr.Hybrid_score ? Math.round(yr.Hybrid_score) : "–"}</b></div><div><span>${L.lastTripScore}</span><b>${esc(trip?.scores?.global ?? "–")}</b></div>
+          <div><span>${L.today}</span><b>${kmOf("current_day_statistics")}</b></div><div><span>${L.thisMonth}</span><b>${kmOf("current_month_statistics")}</b></div>` : `
           <div><span>${L.average(consumptionUnit)}</span><b>${consumption === null ? "–" : formatNumber(consumption, locale, units === "metric" ? 1 : 0)}</b></div>${hybrid ? `<div><span>${L.electricDriving}</span><b>${evPct ?? "–"}%</b></div>` : ""}
           <div><span>${hybrid ? L.hybridScore : L.drivingScore}</span><b>${yr.Hybrid_score ? Math.round(yr.Hybrid_score) : "–"}</b></div><div><span>${L.lastTripScore}</span><b>${esc(trip?.scores?.global ?? "–")}</b></div>`;
     const svcBox = na
@@ -343,7 +396,7 @@ class YarisCard extends HTMLElement {
       <div class="mid">
         <div class="list">${st(L.doors, unlocked, [L.locked, L.unlocked], "warn", hasLocks)}${st(na ? L.trunk : L.boot, B("trunk") === "on", [L.closed, L.open], "bad", hasTrunk)}${st(na ? L.hood : L.bonnet, B("hood") === "on", [L.closed, L.open], "bad", hasHood)}
           ${st(L.windows, winsOpen, [L.closed, L.open], "bad", hasWins)}${st(L.moonroof, moonroofOpen, [L.closed, L.open], "bad", hasMoonroof)}${st(L.warnings, warn, [L.none, L.warningsOn], "bad", hasWarn)}</div>
-        <div class="kv">${!na || range !== null ? `<span>${L.range}</span><b>${entDist(rangeEnt)} ${distanceUnit}</b>` : ""}<span>${L.odometer}</span><b>${entDist(odoEnt)} ${distanceUnit}</b></div>
+        <div class="kv">${ev ? `<span>${L.range}</span><b>${entDist(batteryRangeEnt)} ${distanceUnit}</b>` : !na || range !== null ? `<span>${L.range}</span><b>${entDist(rangeEnt)} ${distanceUnit}</b>` : ""}<span>${L.odometer}</span><b>${entDist(odoEnt)} ${distanceUnit}</b></div>
         <div class="gauge">${gauge}</div>
       </div>
       ${batteryCard}

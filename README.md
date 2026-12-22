@@ -18,6 +18,7 @@ A dashboard card for Toyotas in the MyToyota or Toyota app, using either the Eur
 - Range, odometer and a red / amber / green fuel gauge
 - Average mpg, the share of miles driven on electric (hybrids only), the hybrid or driving score and the last trip score (European `ha_toyota`)
 - For electric and plug-in hybrid cars with battery data, a battery gauge, electric range and charging status
+- For fully electric cars (such as the bZ4X), an electric layout: the gauge shows the battery, the range is the electric range, and the battery panel shows the charging state with the time the battery will be full, or the next scheduled charge, and the range with A/C. Fuel figures are replaced by distance today and this month
 - Optional extra information: weekly average speed, recent trips, climate, seat heating and hazard lights (`ha_toyota`), or current speed, remote start and trip A/B (`ha-toyota-na`)
 - Last service date and miles since (`ha_toyota`), or distance until next service (`ha-toyota-na`)
 - When the car last reported in (tap it to ask the car for a fresh update)
@@ -79,7 +80,8 @@ prefix: abc123def456   # ha_toyota: the part between "sensor." and "_odometer"
 | `show_extra_info` | `false` | Set to `true` to show optional extra vehicle details |
 | `image` | integration `entity_picture` | Optional image URL or `/local/...` path for the car photo (useful for `ha-toyota-na`, which does not provide `entity_picture`) |
 | `drive_side` | from your Home Assistant country | `left` puts the driver on the left of the top-down car (mainland Europe, North America), `right` on the right (UK, Ireland, Australia, Japan…). Without a country set, `ha_toyota` cars show right-hand drive and `ha-toyota-na` cars left-hand drive |
-| `language` | your Home Assistant language | The card's words: `en` (English), `de` (German) or `es` (Spanish). Languages without a translation yet show English |
+| `language` | your Home Assistant language | The card's words: `en` (English), `de` (German), `es` (Spanish) or `et` (Estonian). Languages without a translation yet show English |
+| `ev` | automatic | The electric-car layout. On by itself when the car reports a battery level but no fuel level; set `true` or `false` to force it |
 | `theme` | `auto` | `auto` is the black card when Home Assistant is in dark mode and follows your theme's colours in light mode. `dark` always shows the black card (the look before 1.4.0), `light` always shows a plain light card |
 
 The battery gauge appears automatically when the selected car reports a numeric battery level (for example, an electric or plug-in hybrid Toyota). `show_extra_info` is opt-in, so existing cards keep their current layout unless you enable it.
@@ -92,7 +94,7 @@ The `units` option applies to vehicle and electric range, odometer, distance fro
 
 ### Other languages
 
-The card uses your Home Assistant language. It speaks English, German and Spanish so far (German checked by Doerch, Spanish from Xose-Anton, thank you). To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
+The card uses your Home Assistant language. It speaks English, German, Spanish and Estonian so far (German checked by Doerch, Spanish from Xose-Anton, thank you). To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
 
 If your Home Assistant isn't in English, `ha_toyota` names the entities in your language (for example `sensor.<car>_kilometerzahler` in German). The card finds them anyway, from the hidden key each entity keeps in every language, so you don't need to rename anything. That needs version 1.3.0 or later.
 

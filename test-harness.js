@@ -42,3 +42,24 @@ run("H German IDs, English, no country", G, GE, { units: "metric" });
 run("I EU ha_toyota, drive_side left", { "sensor.yaris_fuel_range": st(300, { unit_of_measurement: "km" }), "sensor.yaris_odometer": st(12000, { unit_of_measurement: "km" }), "binary_sensor.yaris_driverseat_door": st("on") }, { "sensor.yaris_odometer": { platform: "toyota" } }, { drive_side: "left" });
 run("J UK country GB (right-hand drive)", { "sensor.yaris_fuel_range": st(300, { unit_of_measurement: "km" }), "sensor.yaris_odometer": st(12000, { unit_of_measurement: "km" }), "binary_sensor.yaris_driverseat_door": st("on") }, { "sensor.yaris_odometer": { platform: "toyota" } }, {}, { config: { country: "GB" } });
 run("K language: de option", { "sensor.yaris_fuel_range": st(300), "sensor.yaris_odometer": st(12000) }, {}, { language: "de", units: "metric" });
+
+// L-P: ev mode (battery-electric car: battery level, fuel sensors unknown). Prints the gauge, range, charging panel and info cells.
+function runEv(name, states, cfg = {}, extra = {}) {
+  const C = customElements.get("toyota-card"), c = new C(); c.setConfig({ units: "metric", ...cfg });
+  let err = null; try { c.hass = { states, entities: {}, locale: { language: "en" }, config: { country: "DE" }, callService() {}, ...extra }; } catch (e) { err = e.message; }
+  const raw = c.shadowRoot && c.shadowRoot.innerHTML || "", txt = s => (s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const gauge = (raw.match(/font-size="44"[^>]*>([^<]*)</) || [])[1], kv = txt((raw.match(/<div class="kv">([\s\S]*?)<\/div>/) || [])[1]);
+  const evp = txt((raw.match(/<div class="ev">([\s\S]*?)<div class="hr">/) || [])[1]), cells = txt((raw.match(/<div class="cells">([\s\S]*?)<fieldset/) || [])[1]);
+  console.log(`${name.padEnd(34)} ${err ? "ERROR " + err : `gauge=${gauge} | ${kv} | ${evp} | ${cells}`}`);
+}
+const EVS = (status, minutes) => ({ "sensor.bz4x_odometer": st(802, { unit_of_measurement: "km" }), "sensor.bz4x_fuel_level": st("unknown"), "sensor.bz4x_fuel_range": st("unknown"),
+  "sensor.bz4x_battery_level": st(58), "sensor.bz4x_battery_range": st(226, { unit_of_measurement: "km" }), "sensor.bz4x_battery_range_with_ac": st(211, { unit_of_measurement: "km" }),
+  "sensor.bz4x_charging_status": st(status, { scheduled_charging_start: "2099-12-24T22:45:00+02:00", scheduled_charging_end: "2099-12-25T06:00:00+02:00" }),
+  "sensor.bz4x_remaining_charging_time": st(minutes ?? "unknown", { unit_of_measurement: "min" }),
+  "sensor.bz4x_current_year_statistics": st(793, { Hybrid_score: 77, EV_distance: 793, unit_of_measurement: "km" }), "sensor.bz4x_current_day_statistics": st(74.2, { unit_of_measurement: "km" }),
+  "sensor.bz4x_current_month_statistics": st(793, { unit_of_measurement: "km" }), "sensor.bz4x_recent_trips": st(1, { trips: [{ scores: { global: 77 } }] }) });
+runEv("L ev, idle, schedule set", EVS("none"));
+runEv("M ev, charging 135 min", EVS("charging", 135));
+runEv("N ev, language: et", EVS("plugged"), { language: "et" });
+runEv("O ev: false forces fuel layout", EVS("none"), { ev: false });
+runEv("P NA BEV (binary charging)", { "sensor.odometer_bz4x": st(500, mi), "sensor.ev_battery_level_bz4x": st(80), "sensor.ev_range_bz4x": st(200, mi), "binary_sensor.charging_status_bz4x": st("on"), "sensor.remaining_charge_time_bz4x": st(40) }, {}, { config: { country: "US" } });

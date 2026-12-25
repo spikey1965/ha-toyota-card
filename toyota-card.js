@@ -13,11 +13,16 @@
 //         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
 //         ev: true | false   (optional; electric-car layout, on by default when the car reports a battery level but no fuel level)
 
-const VERSION = "1.6.0";
+const VERSION = "1.6.1";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;
 const formatNumber = (value, locale, dp = 0) => value === null ? "–" : value.toLocaleString(locale, { maximumFractionDigits: dp, minimumFractionDigits: dp });
+// tire pressure in psi: Home Assistant can show the sensors in another unit (kPa on metric systems)
+const PSI = { psi: 1, kpa: .1450377, bar: 14.50377, hpa: .01450377, mbar: .01450377, pa: .0001450377 };
+const toPsi = (v, unit) => v === null ? null : v * (PSI[String(unit || "psi").toLowerCase()] || 1);
+// "14 days, 21:42:28" or "5:12:00" -> hours
+const durationHours = d => { const m = /^(?:(\d+) days?, )?(\d+):(\d+):(\d+)/.exec(d || ""); return m ? (+m[1] || 0) * 24 + +m[2] + m[3] / 60 + m[4] / 3600 : null; };
 const since = (iso, L = LANG.en) => {
   const n = num(iso), t = n !== null && n > 1e9 ? n * (n < 1e11 ? 1000 : 1) : Date.parse(iso);
   if (isNaN(t)) return "–";
@@ -263,18 +268,23 @@ class YarisCard extends HTMLElement {
     const away = z && la ? dist(z.latitude, z.longitude, la, lo) : null;
     const awayKm = away === null ? null : away / 1000;
     const where = driving ? L.driving : away === null ? L.parked : away < 200 ? L.parkedHome : L.parkedAt(`${distance(awayKm, 1)} ${distanceUnit}`);
-    const yr = S("current_year_statistics")?.attributes || {}, yrKm = num(S("current_year_statistics")?.state);
+    const yr = S("current_year_statistics")?.attributes || {}, yrDist = num(S("current_year_statistics")?.state);
+    const yrKm = yrDist === null ? null : /^mi/i.test(yr.unit_of_measurement || "") ? yrDist / KM_MI : yrDist;
+    // ha_toyota's attributes stay in the integration's own unit (its "Use metric units" option) even when Home Assistant
+    // shows the sensor in another one. Average speed x duration gives the distance in the attributes' unit, so compare the two.
+    const yrHours = durationHours(yr.Duration), attrDist = yrHours && num(yr.Average_speed) !== null ? yr.Average_speed * yrHours : null;
+    const attrMi = attrDist && yrKm ? attrDist / yrKm < .8 : yrKm !== yrDist;
     const averageConsumption = num(yr.Average_fuel_consumed);
-    const consumption = averageConsumption === null ? null : units === "metric" ? averageConsumption : Math.round(L100_MPG / averageConsumption);
+    const consumption = averageConsumption === null ? null : (units === "metric") !== attrMi ? averageConsumption : averageConsumption > 0 ? L100_MPG / averageConsumption : null;   // L/100 km, or UK mpg from an integration set to miles
     const consumptionUnit = units === "metric" ? "L/100 km" : "UK mpg";
-    const evPct = yrKm && num(yr.EV_distance) !== null ? Math.round(100 * yr.EV_distance / yrKm) : null;
+    const evPct = yrKm && num(yr.EV_distance) !== null ? Math.min(100, Math.round(100 * (attrMi ? yr.EV_distance / KM_MI : +yr.EV_distance) / yrKm)) : null;
     // petrol-only cars (e.g. an Aygo X) report no electric distance and no battery: leave the electric share out
     const hybrid = num(yr.EV_distance) > 0 || battery !== null;
     // ev mode: a battery-electric car has a battery level but no fuel level (ha_toyota keeps its fuel sensors as unknown)
     const ev = typeof this._config.ev === "boolean" ? this._config.ev : battery !== null && fuel === null;
     const dloc = LANG[lang] && lang !== "en" ? lang : "en-GB";   // date/time format follows the card language
     const trip = (S("recent_trips")?.attributes?.trips || [])[0];
-    const tripCount = num(S("recent_trips")?.state), avgSpeed = num(S("average_speed_week")?.state);
+    const tripCount = num(S("recent_trips")?.state), avgSpeedEnt = S("average_speed_week"), avgSpeed = num(avgSpeedEnt?.state);
     const climate = ent("climate", "climate"), climateAttrs = climate?.attributes || {};
     const climateOn = climate && !["off", "unavailable", "unknown"].includes(climate.state);
     const hazardsOn = ent("switch", "hazard_lights")?.state === "on";
@@ -338,7 +348,7 @@ class YarisCard extends HTMLElement {
           ${S("last_tire_pressure_update_timestamp") ? `<div><span>${L.tiresUpdated}</span><b>${since(S("last_tire_pressure_update_timestamp").state, L)}</b></div>` : ""}
           ${S("trip_details_a") ? `<div><span>${L.tripA}</span><b>${entDist(S("trip_details_a"), 1)} ${distanceUnit}</b></div>` : ""}
           ${S("trip_details_b") ? `<div><span>${L.tripB}</span><b>${entDist(S("trip_details_b"), 1)} ${distanceUnit}</b></div>` : ""}` : `
-          <div><span>${L.avgSpeedWeek}</span><b>${avgSpeed === null ? "–" : `${distance(avgSpeed)} ${units === "metric" ? "km/h" : "mph"}`}</b></div>
+          <div><span>${L.avgSpeedWeek}</span><b>${avgSpeed === null ? "–" : `${entDist(avgSpeedEnt)} ${units === "metric" ? "km/h" : "mph"}`}</b></div>
           <div><span>${L.recentTrips}</span><b>${tripCount === null ? "–" : tripCount}</b></div>
           <div><span>${L.climate}</span><b>${climateOn ? L.on : climate ? L.off : "–"}${num(climateAttrs.temperature) === null ? "" : ` · ${num(climateAttrs.temperature)}°`}</b></div>
           <div><span>${L.cabinTemp}</span><b>${num(S("cabin_temperature")?.state) === null ? "–" : `${num(S("cabin_temperature").state)}°`}</b></div>
@@ -350,11 +360,11 @@ class YarisCard extends HTMLElement {
     // top-down car (front at the top); doors, windows, or tire pressures at the corners.
     // Right-hand drive puts the driver top right, left-hand drive top left (drive_side, or your Home Assistant country).
     const corner = (k, lbl) => {
-      const dEnt = BE(`${k}_door`), tEnt = na ? S(`${k}_tire`) : null, psi = num(tEnt?.state);
+      const dEnt = BE(`${k}_door`), tEnt = na ? S(`${k}_tire`) : null, psi = num(tEnt?.state), tUnit = tEnt?.attributes?.unit_of_measurement || "psi";
       const wEnt = winEnt(k), hasWin = hasKnownState(wEnt), wOpen = wEnt?.state === "on";
       const winLine = hasWin ? `<small class="${wOpen ? "bad" : ""}">${L.win}: ${wOpen ? L.open : na ? L.closed : L.shut}</small>` : "";
       if (dEnt) { const o = dEnt.state === "on"; return `<div class="corner ${o ? "bad" : ""}"><b>${o ? L.Open : na ? L.Closed : L.Shut}</b><span>${lbl}</span>${winLine}</div>`; }
-      if (psi !== null) return `<div class="corner ${psi < 28 ? "bad" : ""}"><b>${Math.round(psi)} ${esc(tEnt.attributes?.unit_of_measurement || "psi")}</b><span>${lbl}</span>${winLine}</div>`;
+      if (psi !== null) return `<div class="corner ${toPsi(psi, tUnit) < 28 ? "bad" : ""}"><b>${formatNumber(psi, locale, tUnit === "bar" ? 1 : 0)} ${esc(tUnit)}</b><span>${lbl}</span>${winLine}</div>`;
       if (hasWin) return `<div class="corner ${wOpen ? "bad" : ""}"><b>${wOpen ? L.Open : na ? L.Closed : L.Shut}</b><span>${lbl}</span><small>${L.window}</small></div>`;
       return `<div class="corner"><b>${na ? "–" : L.Shut}</b><span>${lbl}</span></div>`;
     };

@@ -9,11 +9,11 @@
 //         units: metric | imperial   (optional; defaults to imperial for backwards compatibility)
 //         image: <URL or local path to a car photo>   (optional; falls back to integration entity_picture)
 //         drive_side: left | right   (optional; from your Home Assistant country, else right for ha_toyota and left for ha-toyota-na)
-//         language: en | de | es | et   (optional; defaults to your Home Assistant language, English if there's no translation yet)
+//         language: en | de | es | et | sv   (optional; defaults to your Home Assistant language, English if there's no translation yet)
 //         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
 //         ev: true | false   (optional; electric-car layout, on by default when the car reports a battery level but no fuel level)
 
-const VERSION = "1.6.1";
+const VERSION = "1.6.2";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;
@@ -100,6 +100,23 @@ const LANG = {
     nextService: "próxima revisión", inDist: d => `en ${d}`, lastService: "última revisión", ago: d => `hace ${d}`,
     doors: "puertas", boot: "maletero", trunk: "maletero", bonnet: "capó", hood: "capó", windows: "ventanas", moonroof: "techo solar", warnings: "avisos", none: "ninguno",
     range: "autonomía estimada", odometer: "odómetro", information: "información", askUpdate: "Solicitar una actualización al vehículo", openMaps: "Abrir en Google Maps",
+  },
+  sv: {   // Swedish (issue #11)
+    min: n => `${n} minuter`, hours: n => `${n} timmar`, days: n => `${n} dagar`,
+    driving: "kör", parked: "parkerad", parkedHome: "parkerad hemma", parkedAt: d => `parkerad · ${d}`,
+    noCar: "Ingen Toyota hittad (integration pytoyoda/ha_toyota eller widewing/ha-toyota-na).",
+    hybridBattery: "hybridbatteri", electricRange: "batteriräckvidd", withAC: "med AC", charging: "Laddar", remaining: "återstående", pctBattery: n => `${n} procent batteri`,
+    currentSpeed: "hastighet", remoteStart: "fjärrstart", on: "på", off: "av", warningsOn: "Varning på", tiresUpdated: "däcktryck uppdaterat", tripA: "tripp A", tripB: "tripp B",
+    avgSpeedWeek: "medelhastighet", recentTrips: "senaste resor", climate: "klimat", cabinTemp: "kabintemperatur", seatHeating: "sätesvärme",
+    wheelHeater: "rattvärme", hazards: "varningsblinkers", tripHistory: "reshistorik", noTrips: "inga resor", available: "tillgänglig",
+    win: "fönster", open: "öppet", closed: "stängt", shut: "stängd", Open: "öppen", Closed: "stängd", Shut: "stängd", window: "fönster",
+    driver: "förare", passenger: "passagerare", rearLeft: "vänsterbak", rearRight: "högerbak", locked: "låst", unlocked: "olåst",
+    average: u => `medel ${u}`, electricDriving: "elektrisk körning", hybridScore: "hybrid betyg", drivingScore: "körning betyg", lastTripScore: "senaste betyg",
+    nextService: "nästa service", inDist: d => `om ${d}`, lastService: "senaste service", ago: d => `${d} sedan`,
+    doors: "dörrar", boot: "baklucka", trunk: "baklucka", bonnet: "motorhuv", hood: "motorhuv", windows: "fönster", moonroof: "takfönster", warnings: "varningar", none: "inga",
+    range: "räckvidd", odometer: "körsträcka", information: "info", askUpdate: "Fråga bilen om uppdatering", openMaps: "Öppna Google Maps",
+    chargingTitle: "laddning", nextCharge: "nästa laddning", fullAt: "fullt vid", until: t => `till ${t}`, today: "idag", thisMonth: "denna månad",
+    chargeState: { none: "laddar inte", plugged: "inkopplad", charging: "laddar", charge_complete: "fulladdat" },
   },
 };
 // ha_toyota names entity IDs from the translated name (German HA: sensor.<car>_kilometerzahler), but each entity's

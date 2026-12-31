@@ -80,7 +80,7 @@ prefix: abc123def456   # ha_toyota: the part between "sensor." and "_odometer"
 | `show_extra_info` | `false` | Set to `true` to show optional extra vehicle details |
 | `image` | integration `entity_picture` | Optional image URL or `/local/...` path for the car photo (useful for `ha-toyota-na`, which does not provide `entity_picture`) |
 | `drive_side` | from your Home Assistant country | `left` puts the driver on the left of the top-down car (mainland Europe, North America), `right` on the right (UK, Ireland, Australia, Japan…). Without a country set, `ha_toyota` cars show right-hand drive and `ha-toyota-na` cars left-hand drive |
-| `language` | your Home Assistant language | The card's words: `en` (English), `de` (German), `es` (Spanish), `et` (Estonian) or `sv` (Swedish). Languages without a translation yet show English |
+| `language` | your Home Assistant language | The card's words: `en` (English), `de` (German), `es` (Spanish), `et` (Estonian), `fr` (French) or `sv` (Swedish). Languages without a translation yet show English |
 | `ev` | automatic | The electric-car layout. On by itself when the car reports a battery level but no fuel level; set `true` or `false` to force it |
 | `theme` | `auto` | `auto` is the black card when Home Assistant is in dark mode and follows your theme's colours in light mode. `dark` always shows the black card (the look before 1.4.0), `light` always shows a plain light card |
 
@@ -94,7 +94,7 @@ The `units` option applies to vehicle and electric range, odometer, distance fro
 
 ### Other languages
 
-The card uses your Home Assistant language. It speaks English, German, Spanish, Estonian and Swedish so far (German checked by Doerch, Spanish from Xose-Anton, Estonian and the electric-car layout from tiit12, thank you). To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
+The card uses your Home Assistant language. It speaks English, German, Spanish, Estonian, French and Swedish so far (German checked by Doerch, Spanish from Xose-Anton, French from Skunk94, Estonian and the electric-car layout from tiit12, thank you). To add another language, copy the `en` block near the top of `toyota-card.js`, give it the two-letter code Home Assistant uses (for example `fr`), translate the words, and send it as a pull request or paste it in an issue.
 
 If your Home Assistant isn't in English, `ha_toyota` names the entities in your language (for example `sensor.<car>_kilometerzahler` in German). The card finds them anyway, from the hidden key each entity keeps in every language, so you don't need to rename anything. That needs version 1.3.0 or later.
 

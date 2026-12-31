@@ -9,11 +9,11 @@
 //         units: metric | imperial   (optional; defaults to imperial for backwards compatibility)
 //         image: <URL or local path to a car photo>   (optional; falls back to integration entity_picture)
 //         drive_side: left | right   (optional; from your Home Assistant country, else right for ha_toyota and left for ha-toyota-na)
-//         language: en | de | es | et | sv   (optional; defaults to your Home Assistant language, English if there's no translation yet)
+//         language: en | de | es | et | fr | sv   (optional; defaults to your Home Assistant language, English if there's no translation yet)
 //         theme: auto | dark | light   (optional; auto = dark when Home Assistant is in dark mode, light otherwise; --car-card-bg still overrides the background)
 //         ev: true | false   (optional; electric-car layout, on by default when the car reports a battery level but no fuel level)
 
-const VERSION = "1.6.2";
+const VERSION = "1.6.3";
 const KM_MI = 0.621371, L100_MPG = 282.481;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const num = v => (v === undefined || v === null || v === "" || isNaN(+v)) ? null : +v;
@@ -30,7 +30,7 @@ const since = (iso, L = LANG.en) => {
   return m < 60 ? L.min(Math.max(m, 0)) : m < 2880 ? L.hours(Math.round(m / 60)) : L.days(Math.round(m / 1440));
 };
 // The card's words. To add a language, copy the "en" block, give it the two-letter code Home Assistant uses
-// (hass.locale.language, e.g. "fr") and translate the text. Anything left out falls back to English.
+// (hass.locale.language, e.g. "nl") and translate the text. Anything left out falls back to English.
 const LANG = {
   en: {
     min: n => `${n} min`, hours: n => `${n} hours`, days: n => `${n} days`,
@@ -117,6 +117,26 @@ const LANG = {
     range: "räckvidd", odometer: "körsträcka", information: "info", askUpdate: "Fråga bilen om uppdatering", openMaps: "Öppna Google Maps",
     chargingTitle: "laddning", nextCharge: "nästa laddning", fullAt: "fullt vid", until: t => `till ${t}`, today: "idag", thisMonth: "denna månad",
     chargeState: { none: "laddar inte", plugged: "inkopplad", charging: "laddar", charge_complete: "fulladdat" },
+  },
+  fr: {   // French: from Skunk94 (issue #12), thank you
+    min: n => `${n} min`, hours: n => `${n} h`, days: n => `${n} j`,
+    driving: "en route", parked: "stationné", parkedHome: "stationné · domicile", parkedAt: d => `stationné · ${d}`,
+    noCar: "Aucun véhicule Toyota trouvé (intégration pytoyoda/ha_toyota ou widewing/ha-toyota-na).",
+    naOnly: "ha-toyota-na est installé, mais il n'a créé aucun capteur de kilométrage ou de carburant pour votre véhicule, il n'y a donc rien à afficher pour le moment. Les modèles 2026 et plus récents (nouvelle plateforme 24MM de Toyota, ex. le RAV4 2026) nécessitent une version plus récente de ha-toyota-na : consultez le README de la carte sur GitHub.",
+    hybridBattery: "batterie hybride", electricRange: "autonomie électrique", withAC: "avec clim.", charging: "En charge", remaining: "restant", pctBattery: n => `${n} pour cent de batterie`,
+    currentSpeed: "vitesse actuelle", remoteStart: "démarrage à distance", on: "activé", off: "désactivé", warningsOn: "activés", tiresUpdated: "pneus mis à jour", tripA: "trajet A", tripB: "trajet B",
+    avgSpeedWeek: "vitesse moyenne cette semaine", recentTrips: "trajets récents", climate: "climatisation", cabinTemp: "température intérieure", seatHeating: "sièges chauffants",
+    wheelHeater: "volant chauffant", hazards: "feux de détresse", tripHistory: "historique des trajets", noTrips: "Aucun trajet pour le moment", available: "disponible",
+    win: "vitre", open: "ouvert", closed: "fermé", shut: "fermé", Open: "Ouvert", Closed: "Fermé", Shut: "Fermé", window: "vitre",
+    driver: "conducteur", passenger: "passager", rearLeft: "arrière gauche", rearRight: "arrière droit", locked: "verrouillé", unlocked: "déverrouillé",
+    average: u => `moyenne ${u}`, electricDriving: "conduite électrique", hybridScore: "score hybride", drivingScore: "score de conduite", lastTripScore: "score du dernier trajet",
+    nextService: "prochain entretien", inDist: d => `dans ${d}`, lastService: "dernier entretien", ago: d => `il y a ${d}`,
+    doors: "portes", boot: "coffre", trunk: "coffre", bonnet: "capot", hood: "capot", windows: "vitres", moonroof: "toit ouvrant", warnings: "alertes", none: "aucune",
+    range: "autonomie estimée", odometer: "kilométrage", information: "informations", askUpdate: "Demander une mise à jour au véhicule", openMaps: "Ouvrir dans Google Maps",
+    // electric cars (ev mode)
+    chargingTitle: "recharge", nextCharge: "prochaine recharge", fullAt: "pleine à", until: t => `jusqu'à ${t}`, today: "aujourd'hui", thisMonth: "ce mois-ci",
+    duration: (h, m) => h ? `${h} h ${m} min` : `${m} min`,
+    chargeState: { none: "pas en charge", plugged: "branché", charging: "en charge", charge_complete: "charge terminée" },
   },
 };
 // ha_toyota names entity IDs from the translated name (German HA: sensor.<car>_kilometerzahler), but each entity's
